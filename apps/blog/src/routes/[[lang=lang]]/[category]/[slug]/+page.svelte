@@ -363,7 +363,7 @@
                         <a
                             href="/{tr.lang === (data.dbDefaultLang || 'ko')
                                 ? ''
-                                : tr.lang + '/'}{post.categorySlug}/{tr.slug}"
+                                : tr.lang + '/'}{tr.categorySlug || post.categorySlug}/{tr.slug}"
                             class="ls-option link"
                             data-sveltekit-reload
                         >

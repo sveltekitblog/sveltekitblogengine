@@ -71,7 +71,7 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
         });
     } else if (enableCdnCache) {
         setHeaders({
-            'Cache-Control': `public, max-age=60, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
+            'Cache-Control': `public, max-age=0, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
             'Cloudflare-CDN-Cache-Control': `public, max-age=${cdnCacheTtl}`,
             'Vary': 'Cookie'
         });
@@ -117,7 +117,8 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
     const alternates: { lang: string; url: string }[] = [];
     if (post.translations && post.translations.length > 0) {
         for (const tr of post.translations) {
-            const trUrl = `${siteUrl}${tr.lang !== locals.dbDefaultLang ? `/${tr.lang}` : ''}/${post.categorySlug}/${tr.slug}`;
+            const trCat = tr.categorySlug || post.categorySlug;
+            const trUrl = `${siteUrl}${tr.lang !== locals.dbDefaultLang ? `/${tr.lang}` : ''}/${trCat}/${tr.slug}`;
             alternates.push({ lang: tr.lang, url: trUrl });
         }
     } else {
@@ -127,7 +128,7 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
     // Find x-default URL (default language URL or fallback)
     const defaultTr = post.translations?.find((t: any) => t.lang === locals.dbDefaultLang);
     const xDefaultUrl = defaultTr 
-        ? `${siteUrl}/${post.categorySlug}/${defaultTr.slug}`
+        ? `${siteUrl}/${defaultTr.categorySlug || post.categorySlug}/${defaultTr.slug}`
         : (post.lang === locals.dbDefaultLang ? fullUrl : `${siteUrl}/${post.categorySlug}/${post.slug}`);
 
     // OG Image (절대 URL 보장)

@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
         });
     } else if (enableCdnCache) {
         setHeaders({
-            'Cache-Control': `public, max-age=60, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
+            'Cache-Control': `public, max-age=0, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
             'Cloudflare-CDN-Cache-Control': `public, max-age=${cdnCacheTtl}`,
             'Vary': 'Cookie'
         });
@@ -67,7 +67,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
         }
     }
 
-    const pageNum = Number(url.searchParams.get('page')) || 1;
+    const pageNum = Math.max(1, Number(url.searchParams.get('page')) || 1);
     const rawPosts = locals.db ? await locals.db.getRecentPosts(limit + 1, undefined, pageNum, limit, locals.lang || locals.dbDefaultLang, locals.dbDefaultLang) : [];
     const hasNextPage = rawPosts.length > limit;
     const posts = rawPosts.slice(0, limit);
@@ -78,7 +78,8 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
     const siteUrl = settings?.siteUrl || url.origin;
     const cleanBase = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
     const isDefaultLang = (locals.lang || locals.dbDefaultLang) === (dbDefaultLang || 'ko');
-    const canonicalUrl = isDefaultLang ? `${cleanBase}/` : `${cleanBase}/${locals.lang || dbDefaultLang}`;
+    const baseCanonicalUrl = isDefaultLang ? `${cleanBase}/` : `${cleanBase}/${locals.lang || dbDefaultLang}`;
+    const canonicalUrl = pageNum > 1 ? `${baseCanonicalUrl}?page=${pageNum}` : baseCanonicalUrl;
 
     let lcpImage = "";
     if (posts && posts.length > 0) {
@@ -100,7 +101,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": siteTitle,
-        "url": canonicalUrl,
+        "url": baseCanonicalUrl,
         "description": siteDescription,
         "publisher": {
             "@type": "Organization",
@@ -134,7 +135,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
         url: canonicalUrl,
         image: settings?.logo || lcpImage || '',
         jsonLd: JSON.stringify(jsonLd),
-        alternates,
+        alternates: pageNum > 1 ? [] : alternates,
         xDefaultUrl
     };
 

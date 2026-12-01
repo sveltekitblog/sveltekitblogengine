@@ -349,7 +349,7 @@ export class BlogDB {
         // Fetch translations
         let translations: any[] = [];
         if (post.translationGroupId) {
-            translations = await this.db.select({ lang: schema.posts.lang, slug: schema.posts.slug })
+            translations = await this.db.select({ lang: schema.posts.lang, slug: schema.posts.slug, categorySlug: schema.posts.categorySlug })
                 .from(schema.posts)
                 .where(and(
                     eq(schema.posts.translationGroupId, post.translationGroupId),

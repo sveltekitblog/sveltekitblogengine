@@ -38,7 +38,7 @@ export const load: PageServerLoad = async ({ params, locals, url, parent, setHea
         });
     } else if (enableCdnCache) {
         setHeaders({
-            'Cache-Control': `public, max-age=60, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
+            'Cache-Control': `public, max-age=0, s-maxage=${cdnCacheTtl}, stale-while-revalidate=60`,
             'Cloudflare-CDN-Cache-Control': `public, max-age=${cdnCacheTtl}`,
             'Vary': 'Cookie'
         });
@@ -68,11 +68,24 @@ export const load: PageServerLoad = async ({ params, locals, url, parent, setHea
         const cmsPage = await locals.db.getPostBySlugAndLang('all', category, locals.lang || locals.dbDefaultLang, locals.dbDefaultLang);
         if (cmsPage && cmsPage.type === 'page') {
             const pageTitle = getTrans(cmsPage.title);
+            const pageAlternates = (cmsPage.translations && cmsPage.translations.length > 0)
+                ? cmsPage.translations.map((tr: any) => ({
+                    lang: tr.lang,
+                    url: `${cleanBase}${tr.lang !== (dbDefaultLang || 'ko') ? `/${tr.lang}` : ''}/${tr.slug}`
+                }))
+                : [{ lang: cmsPage.lang, url: canonicalUrl }];
+            const defaultPageTr = (cmsPage.translations || []).find((tr: any) => tr.lang === (dbDefaultLang || 'ko'));
+            const pageXDefault = defaultPageTr
+                ? `${cleanBase}/${defaultPageTr.slug}`
+                : `${cleanBase}/${cmsPage.slug}`;
             const seo = {
                 title: `${pageTitle} - ${getTrans(settings?.site_title) || 'Blog'}`,
                 description: getTrans(cmsPage.excerpt) || pageTitle,
-                url: canonicalUrl,
-                image: cmsPage.featuredImage || ''
+                url: cmsPage.isFallback ? pageXDefault : canonicalUrl,
+                image: cmsPage.featuredImage || '',
+                alternates: cmsPage.isFallback ? [] : pageAlternates,
+                xDefaultUrl: cmsPage.isFallback ? '' : pageXDefault,
+                noindex: Boolean(cmsPage.isFallback)
             };
             return { type: 'cms_page', page: cmsPage, layoutWidgets, category, seo };
         }
@@ -118,10 +131,11 @@ export const load: PageServerLoad = async ({ params, locals, url, parent, setHea
         }
     }
 
-    const pageNum = Number(url.searchParams.get('page')) || 1;
+    const pageNum = Math.max(1, Number(url.searchParams.get('page')) || 1);
     const rawPosts = locals.db ? await locals.db.getRecentPosts(limit + 1, category, pageNum, limit, locals.lang || locals.dbDefaultLang, locals.dbDefaultLang) : [];
     const hasNextPage = rawPosts.length > limit;
     const posts = rawPosts.slice(0, limit);
+    const categoryCanonicalUrl = pageNum > 1 ? `${canonicalUrl}?page=${pageNum}` : canonicalUrl;
 
     const siteTitle = getTrans(settings?.site_title) || 'Blog';
     const categoryObj = (categories || []).find((c: any) => c.slug === category);
@@ -140,7 +154,7 @@ export const load: PageServerLoad = async ({ params, locals, url, parent, setHea
                 "@type": "ListItem",
                 "position": 2,
                 "name": categoryObj?.name || category,
-                "item": canonicalUrl
+                "item": categoryCanonicalUrl
             }
         ]
     };
@@ -162,10 +176,10 @@ export const load: PageServerLoad = async ({ params, locals, url, parent, setHea
     let seo = {
         title: `${categoryObj?.name || category} - ${siteTitle}`,
         description: `${categoryObj?.name || category} | ${getTrans(settings?.description)}`,
-        url: canonicalUrl,
+        url: categoryCanonicalUrl,
         image: settings?.logo || '',
         jsonLd: JSON.stringify(jsonLd),
-        alternates,
+        alternates: pageNum > 1 ? [] : alternates,
         xDefaultUrl
     };
 

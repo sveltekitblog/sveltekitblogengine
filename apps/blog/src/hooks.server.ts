@@ -42,12 +42,14 @@ export const handle: Handle = async ({ event, resolve }) => {
     // Read auth settings (cached for 180s)
     let enabledProviders: string[] = [];
     let enableEmailLogin = true;
+    let canonicalSiteUrl = '';
     if (blog_d1) {
         try {
             const authConfig = await getOrSetCache('hook:auth_settings', 180, async () => {
-                const { results } = await blog_d1.prepare("SELECT key, value FROM blog_settings WHERE key IN ('auth_providers', 'enable_email_login')").all();
+                const { results } = await blog_d1.prepare("SELECT key, value FROM blog_settings WHERE key IN ('auth_providers', 'enable_email_login', 'siteUrl')").all();
                 let providers: string[] = [];
                 let email = true;
+                let siteUrl = '';
                 if (results) {
                     const providersRow = results.find((r: any) => r.key === 'auth_providers');
                     if (providersRow && providersRow.value) {
@@ -57,11 +59,16 @@ export const handle: Handle = async ({ event, resolve }) => {
                     if (emailRow && emailRow.value !== undefined) {
                         email = emailRow.value !== 'false';
                     }
+                    const siteUrlRow = results.find((r: any) => r.key === 'siteUrl');
+                    if (siteUrlRow && siteUrlRow.value) {
+                        try { siteUrl = JSON.parse(siteUrlRow.value as string); } catch { siteUrl = String(siteUrlRow.value); }
+                    }
                 }
-                return { enabledProviders: providers, enableEmailLogin: email };
+                return { enabledProviders: providers, enableEmailLogin: email, siteUrl: String(siteUrl || '').trim() };
             });
             enabledProviders = authConfig.enabledProviders;
             enableEmailLogin = authConfig.enableEmailLogin;
+            canonicalSiteUrl = authConfig.siteUrl || '';
         } catch (e) { }
     }
 
@@ -175,14 +182,27 @@ export const handle: Handle = async ({ event, resolve }) => {
     ].join('; ');
 
     response.headers.set('Content-Security-Policy', csp);
-    // 세션 의존 HTML 페이지가 브라우저/CDN에 캐싱되면 로그인 상태가 반영 안 됨
-    if (response.headers.get('content-type')?.includes('text/html')) {
+    // 로그인 상태이거나 페이지 로더에서 Cache-Control을 명시하지 않은 HTML만 캐싱 차단
+    if (
+        response.headers.get('content-type')?.includes('text/html') &&
+        (event.locals.user || !response.headers.has('Cache-Control'))
+    ) {
         response.headers.set('Cache-Control', 'private, no-store');
     }
     response.headers.set('X-Frame-Options', 'SAMEORIGIN');
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     response.headers.set('X-XSS-Protection', '1; mode=block');
+
+    // 커스텀 도메인(siteUrl)이 별도로 설정된 경우 *.pages.dev 미러 주소 중복 색인 방지
+    if (canonicalSiteUrl && event.url.hostname.endsWith('.pages.dev')) {
+        try {
+            const canonicalHost = new URL(canonicalSiteUrl).hostname;
+            if (canonicalHost && canonicalHost !== event.url.hostname) {
+                response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+            }
+        } catch {}
+    }
 
     return response;
 };

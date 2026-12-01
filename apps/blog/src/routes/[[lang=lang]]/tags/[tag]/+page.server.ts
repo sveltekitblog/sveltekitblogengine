@@ -47,22 +47,28 @@ export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
         };
 
         const siteTitle = getTrans(settings?.site_title) || 'Blog';
-        const cleanUrl = `${url.origin}${url.pathname}`;
         const siteUrl = settings?.siteUrl || url.origin;
         const cleanBase = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
+        const currentLang = locals.lang || locals.dbDefaultLang || 'ko';
+        const isDefaultLang = currentLang === (dbDefaultLang || 'ko');
+        const cleanUrl = `${cleanBase}${isDefaultLang ? '' : `/${currentLang}`}/tags/${encodeURIComponent(tag)}`;
+        const isNoindex = settings?.tag_page_noindex !== 'false';
 
-        // 해당 태그의 포스트가 존재하는 언어만 hreflang alternate 생성 (중복 콘텐츠 방지)
-        const langsWithTagPosts = locals.db ? await locals.db.getLangsWithPostsByTag(tag) : [locals.dbDefaultLang || 'ko'];
-        const activeLangs = (languages && languages.length > 0)
-            ? languages.map((l: any) => l.code).filter((code: string) =>
-                code === (dbDefaultLang || 'ko') || langsWithTagPosts.includes(code))
-            : [locals.dbDefaultLang || 'ko'];
-        const alternates = activeLangs.map((code: string) => ({
-            lang: code,
-            url: `${cleanBase}${code === (dbDefaultLang || 'ko') ? '' : `/${code}`}/tags/${encodeURIComponent(tag)}`
-        }));
+        // 해당 태그의 포스트가 존재하는 언어만 hreflang alternate 생성 (noindex일 때는 생략)
+        let alternates: { lang: string; url: string }[] = [];
+        if (!isNoindex) {
+            const langsWithTagPosts = locals.db ? await locals.db.getLangsWithPostsByTag(tag) : [dbDefaultLang || 'ko'];
+            const activeLangs = (languages && languages.length > 0)
+                ? languages.map((l: any) => l.code).filter((code: string) =>
+                    code === (dbDefaultLang || 'ko') || langsWithTagPosts.includes(code))
+                : [dbDefaultLang || 'ko'];
+            alternates = activeLangs.map((code: string) => ({
+                lang: code,
+                url: `${cleanBase}${code === (dbDefaultLang || 'ko') ? '' : `/${code}`}/tags/${encodeURIComponent(tag)}`
+            }));
+        }
 
-        const xDefaultUrl = `${cleanBase}/tags/${encodeURIComponent(tag)}`;
+        const xDefaultUrl = isNoindex ? '' : `${cleanBase}/tags/${encodeURIComponent(tag)}`;
 
         return {
             tag,
@@ -76,7 +82,7 @@ export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
                 image: settings?.logo || '',
                 alternates,
                 xDefaultUrl,
-                noindex: settings?.tag_page_noindex !== 'false'
+                noindex: isNoindex
             },
             settings
         };

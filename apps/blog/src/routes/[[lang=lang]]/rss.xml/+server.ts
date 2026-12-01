@@ -24,12 +24,10 @@ export const GET: RequestHandler = async ({ platform, url, params, locals }) => 
     }
 
     try {
-        const siteUrl = url.origin;
-
-        // Fetch settings for site title/description
+        // Fetch settings for site title/description/siteUrl
         const { results: settings } = await db
-            .prepare('SELECT key, value FROM blog_settings WHERE key IN (?, ?)')
-            .bind('site_title', 'description')
+            .prepare('SELECT key, value FROM blog_settings WHERE key IN (?, ?, ?)')
+            .bind('site_title', 'description', 'siteUrl')
             .all();
 
         const settingsMap = settings.reduce((acc: any, curr: any) => {
@@ -40,6 +38,9 @@ export const GET: RequestHandler = async ({ platform, url, params, locals }) => 
             }
             return acc;
         }, {});
+
+        const rawSiteUrl = typeof settingsMap.siteUrl === 'string' ? settingsMap.siteUrl.trim() : '';
+        const siteUrl = (/^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : url.origin).replace(/\/+$/, '');
 
         const dbDefaultLang = locals.dbDefaultLang || 'ko';
         const lang = params.lang || dbDefaultLang;

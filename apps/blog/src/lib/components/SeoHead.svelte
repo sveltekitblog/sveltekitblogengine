@@ -84,7 +84,7 @@
         <meta name="twitter:image" content={absoluteImage} />
     {/if}
 
-    <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="{lang === dbDefaultLang ? '' : `/${lang}`}/rss.xml" />
 
     {#if url}
         <link rel="canonical" href={url} />

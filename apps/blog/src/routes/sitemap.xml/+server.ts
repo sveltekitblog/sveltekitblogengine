@@ -26,8 +26,17 @@ export const GET: RequestHandler = async ({ platform, url, locals }) => {
     }
 
     try {
-        const siteUrl = url.origin;
         const dbDefaultLang = locals.dbDefaultLang || 'ko';
+
+        const siteUrlRow = await db
+            .prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl' LIMIT 1")
+            .first<{ value?: string }>();
+        let configuredSiteUrl = '';
+        if (siteUrlRow?.value) {
+            try { configuredSiteUrl = JSON.parse(siteUrlRow.value); } catch { configuredSiteUrl = String(siteUrlRow.value); }
+        }
+        const rawSiteUrl = String(configuredSiteUrl || '').trim();
+        const siteUrl = (/^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : url.origin).replace(/\/+$/, '');
 
         // Fetch published article posts
         const { results: posts } = await db

@@ -20,9 +20,8 @@ import { text } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-    const siteUrl = url.origin;
-    const sitemapDirective = `\nSitemap: ${siteUrl}/sitemap.xml\n`;
-    const defaultRobotsTxt = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /profile\n" + sitemapDirective;
+    const fallbackBase = url.origin.replace(/\/+$/, '');
+    const defaultRobotsTxt = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /profile\n\nSitemap: ${fallbackBase}/sitemap.xml\n`;
     const db = locals.db;
     if (!db) {
         return text(defaultRobotsTxt, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -30,6 +29,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
     try {
         const settings = await db.getSettings();
+        const rawSiteUrl = typeof settings?.siteUrl === 'string' ? settings.siteUrl.trim() : '';
+        const siteUrl = (/^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : url.origin).replace(/\/+$/, '');
+        const sitemapDirective = `\nSitemap: ${siteUrl}/sitemap.xml\n`;
         let content = settings.robots_txt ? settings.robots_txt : "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login\nDisallow: /profile\n";
         if (!content.includes('Sitemap:')) {
             content += sitemapDirective;

@@ -57,17 +57,8 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
         });
     }
 
-    const activeLangs = (languages && languages.length > 0)
-        ? languages.map((l: any) => l.code)
-        : [locals.dbDefaultLang || 'ko'];
-
     const rawSiteUrl = settings?.siteUrl || url.origin;
     const siteUrl = rawSiteUrl.endsWith('/') ? rawSiteUrl.slice(0, -1) : rawSiteUrl;
-    const alternates = activeLangs.map((code: string) => ({
-        lang: code,
-        url: `${siteUrl}${code === (dbDefaultLang || 'ko') ? '' : `/${code}`}/guestbook`
-    }));
-    const xDefaultUrl = `${siteUrl}/guestbook`;
 
     return {
         user: locals.user,
@@ -75,8 +66,8 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
             title: `${guestbookTitle} - ${siteTitle}`,
             description: guestbookTitle,
             url: `${siteUrl}${locals.lang !== locals.dbDefaultLang ? `/${locals.lang}` : ''}/guestbook`,
-            alternates,
-            xDefaultUrl,
+            alternates: [],
+            xDefaultUrl: '',
             noindex: true
         }
     };
