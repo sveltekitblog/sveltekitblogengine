@@ -78,7 +78,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
     const siteUrl = settings?.siteUrl || url.origin;
     const cleanBase = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
     const isDefaultLang = (locals.lang || locals.dbDefaultLang) === (dbDefaultLang || 'ko');
-    const canonicalUrl = `${cleanBase}${isDefaultLang ? '' : `/${locals.lang || dbDefaultLang}`}/`;
+    const canonicalUrl = isDefaultLang ? `${cleanBase}/` : `${cleanBase}/${locals.lang || dbDefaultLang}`;
 
     let lcpImage = "";
     if (posts && posts.length > 0) {
@@ -123,7 +123,7 @@ export const load: PageServerLoad = async ({ locals, url, parent, setHeaders }) 
 
     const alternates = activeLangs.map((code: string) => ({
         lang: code,
-        url: `${cleanBase}${code === (dbDefaultLang || 'ko') ? '' : `/${code}`}/`
+        url: code === (dbDefaultLang || 'ko') ? `${cleanBase}/` : `${cleanBase}/${code}`
     }));
 
     const xDefaultUrl = `${cleanBase}/`;

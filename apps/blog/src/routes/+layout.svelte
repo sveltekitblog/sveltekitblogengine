@@ -232,6 +232,22 @@
 
     const langPrefix = $derived(page.params.lang ? `/${page.params.lang}` : "");
 
+    // noindex 또는 비콘텐츠 화면(/guestbook, /tags, /login, /profile)에서는 AdSense 광고 스크립트만 제외
+    const shouldSuppressAds = $derived.by(() => {
+        if (seo?.noindex) return true;
+        const pathname = page.url?.pathname || "";
+        return /(^|\/)(guestbook|login|profile)(\/|$)|(^|\/)tags(\/|$)/i.test(pathname);
+    });
+
+    const effectiveHeadCode = $derived.by(() => {
+        if (!headCode) return "";
+        if (!shouldSuppressAds) return headCode;
+        return headCode
+            .replace(/<script\b[^>]*pagead2\.googlesyndication\.com[^>]*>[\s\S]*?<\/script>/gi, "")
+            .replace(/<link\b[^>]*pagead2\.googlesyndication\.com[^>]*>/gi, "")
+            .trim();
+    });
+
     function resolveNoticeUrl(rawUrlInput: any): { href: string; isExternal: boolean } {
         let raw = "";
         if (typeof rawUrlInput === "object" && rawUrlInput !== null) {
@@ -367,8 +383,8 @@
         {@html `<link rel="preload" as="style" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"></noscript>`}
     {/if}
 
-    {#if headCode}
-        {@html headCode}
+    {#if effectiveHeadCode}
+        {@html effectiveHeadCode}
     {/if}
 
     {#if data.cfAnalyticsSiteTag}

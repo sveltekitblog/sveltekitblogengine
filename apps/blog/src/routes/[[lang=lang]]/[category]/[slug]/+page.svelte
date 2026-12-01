@@ -49,6 +49,7 @@
     const seo = $derived(data.seo);
     const fullUrl = $derived(seo?.url || "");
     const shareTitle = $derived(post.title);
+    const langPrefix = $derived($page.params.lang ? `/${$page.params.lang}` : "");
 
     // Helper: Slugify heading text to match markdown anchors
     function slugify(text: string): string {
@@ -408,7 +409,7 @@
         {#if post.tags && post.tags.length > 0}
             <div class="tags">
                 {#each post.tags as tag}
-                    <a href="/tags/{tag}" class="tag">#{tag}</a>
+                    <a href="{langPrefix}/tags/{encodeURIComponent(tag)}" class="tag">#{tag}</a>
                 {/each}
             </div>
         {/if}

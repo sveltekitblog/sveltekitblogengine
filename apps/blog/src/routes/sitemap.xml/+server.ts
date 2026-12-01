@@ -54,14 +54,6 @@ export const GET: RequestHandler = async ({ platform, url, locals }) => {
             `)
             .all();
 
-        // Fetch published categories for archive URLs
-        const { results: categories } = await db
-            .prepare(`
-                SELECT DISTINCT slug 
-                FROM categories 
-                WHERE slug IS NOT NULL AND slug != ''
-            `).all();
-
         // Fetch all active languages configured in admin DB
         const { results: dbLanguages } = await db
             .prepare('SELECT code FROM languages ORDER BY sort_order ASC')
@@ -88,46 +80,98 @@ export const GET: RequestHandler = async ({ platform, url, locals }) => {
             }
         });
 
+        const toIsoDate = (val: any) => {
+            if (!val) return new Date().toISOString();
+            const d = new Date(val);
+            return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        };
+
+        // 실제 발행 포스트가 존재하는 언어 목록 및 (category_slug -> Set<lang>) 집계
+        const langsWithPosts = new Set<string>([dbDefaultLang]);
+        const categoryLangsMap = new Map<string, Set<string>>();
+        (posts || []).forEach((p: any) => {
+            const pLang = p.lang || dbDefaultLang;
+            langsWithPosts.add(pLang);
+            if (p.category_slug) {
+                const set = categoryLangsMap.get(p.category_slug) || new Set<string>();
+                set.add(pLang);
+                categoryLangsMap.set(p.category_slug, set);
+            }
+        });
+
+        const homeLangs = activeLangs.filter((code: string) => langsWithPosts.has(code));
+        const homeLastMod = posts && posts.length > 0 ? toIsoDate((posts[0] as any).updated_at) : new Date().toISOString();
+        const buildHomeUrl = (code: string) => (code === dbDefaultLang ? `${siteUrl}/` : `${siteUrl}/${code}`);
+
+        const homeUrls = homeLangs.map((code: string) => {
+            const altLinks = homeLangs
+                .map((altCode: string) => `        <xhtml:link rel="alternate" hreflang="${altCode}" href="${buildHomeUrl(altCode)}" />`)
+                .join('\n');
+            return `    <url>
+        <loc>${buildHomeUrl(code)}</loc>
+${altLinks}
+        <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}/" />
+        <lastmod>${homeLastMod}</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>1.0</priority>
+    </url>`;
+        }).join('\n');
+
+        const categoryUrls = Array.from(categoryLangsMap.entries()).flatMap(([slug, langSet]) => {
+            const catLangs = activeLangs.filter((code: string) => langSet.has(code));
+            const xDefaultLang = catLangs.includes(dbDefaultLang) ? dbDefaultLang : catLangs[0];
+            const buildCatUrl = (code: string) => `${siteUrl}${code === dbDefaultLang ? '' : `/${code}`}/${slug}`;
+            return catLangs.map((code: string) => {
+                const altLinks = catLangs
+                    .map((altCode: string) => `        <xhtml:link rel="alternate" hreflang="${altCode}" href="${buildCatUrl(altCode)}" />`)
+                    .join('\n');
+                return `    <url>
+        <loc>${buildCatUrl(code)}</loc>
+${altLinks}
+        <xhtml:link rel="alternate" hreflang="x-default" href="${buildCatUrl(xDefaultLang)}" />
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+    </url>`;
+            });
+        }).join('\n');
+
         const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-    <url>
-        <loc>${siteUrl}/</loc>
-${activeLangs.map((code: string) => `        <xhtml:link rel="alternate" hreflang="${code}" href="${siteUrl}${code === dbDefaultLang ? '' : `/${code}`}/" />`).join('\n')}
-        <lastmod>${posts && posts.length > 0 ? new Date((posts[0] as any).updated_at).toISOString() : new Date().toISOString()}</lastmod>
-        <changefreq>daily</changefreq>
-        <priority>1.0</priority>
-    </url>
+${homeUrls}
 ${(pages || []).map((page: any) => {
     const translations = page.translation_group_id ? (pageGroupMap.get(page.translation_group_id) || []) : [];
-    const alternateLinks = translations.map((tr: any) => 
-        `        <xhtml:link rel="alternate" hreflang="${tr.lang}" href="${siteUrl}${tr.lang !== dbDefaultLang ? `/${tr.lang}` : ''}/${tr.slug}" />`
-    ).join('\n');
+    const buildPageUrl = (langCode: string, slug: string) => `${siteUrl}${langCode !== dbDefaultLang ? `/${langCode}` : ''}/${slug}`;
+    const defaultTr = translations.find((tr: any) => tr.lang === dbDefaultLang);
+    const xDefaultHref = defaultTr ? buildPageUrl(defaultTr.lang, defaultTr.slug) : buildPageUrl(page.lang, page.slug);
+    const alternateLinks = translations.length > 0
+        ? translations.map((tr: any) => `        <xhtml:link rel="alternate" hreflang="${tr.lang}" href="${buildPageUrl(tr.lang, tr.slug)}" />`).join('\n')
+          + `\n        <xhtml:link rel="alternate" hreflang="x-default" href="${xDefaultHref}" />`
+        : '';
     return `    <url>
-        <loc>${siteUrl}${page.lang !== dbDefaultLang ? `/${page.lang}` : ''}/${page.slug}</loc>
-${alternateLinks ? alternateLinks + '\n' : ''}        <lastmod>${new Date(page.updated_at).toISOString()}</lastmod>
+        <loc>${buildPageUrl(page.lang, page.slug)}</loc>
+${alternateLinks ? alternateLinks + '\n' : ''}        <lastmod>${toIsoDate(page.updated_at)}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.9</priority>
     </url>`;
 }).join('\n')}
 ${(posts || []).map((post: any) => {
     const translations = post.translation_group_id ? (groupMap.get(post.translation_group_id) || []) : [];
-    const alternateLinks = translations.map((tr: any) => 
-        `        <xhtml:link rel="alternate" hreflang="${tr.lang}" href="${siteUrl}${tr.lang !== dbDefaultLang ? `/${tr.lang}` : ''}/${tr.category_slug}/${tr.slug}" />`
-    ).join('\n');
+    const buildPostUrl = (langCode: string, catSlug: string, slug: string) => `${siteUrl}${langCode !== dbDefaultLang ? `/${langCode}` : ''}/${catSlug}/${slug}`;
+    const defaultTr = translations.find((tr: any) => tr.lang === dbDefaultLang);
+    const xDefaultHref = defaultTr ? buildPostUrl(defaultTr.lang, defaultTr.category_slug, defaultTr.slug) : buildPostUrl(post.lang, post.category_slug, post.slug);
+    const alternateLinks = translations.length > 0
+        ? translations.map((tr: any) => `        <xhtml:link rel="alternate" hreflang="${tr.lang}" href="${buildPostUrl(tr.lang, tr.category_slug, tr.slug)}" />`).join('\n')
+          + `\n        <xhtml:link rel="alternate" hreflang="x-default" href="${xDefaultHref}" />`
+        : '';
     return `    <url>
-        <loc>${siteUrl}${post.lang !== dbDefaultLang ? `/${post.lang}` : ''}/${post.category_slug}/${post.slug}</loc>
-${alternateLinks ? alternateLinks + '\n' : ''}        <lastmod>${new Date(post.updated_at).toISOString()}</lastmod>
+        <loc>${buildPostUrl(post.lang, post.category_slug, post.slug)}</loc>
+${alternateLinks ? alternateLinks + '\n' : ''}        <lastmod>${toIsoDate(post.updated_at)}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>`;
 }).join('\n')}
-${(categories || []).map((cat: any) => `    <url>
-        <loc>${siteUrl}/${cat.slug}</loc>
-${activeLangs.map((code: string) => `        <xhtml:link rel="alternate" hreflang="${code}" href="${siteUrl}${code === dbDefaultLang ? '' : `/${code}`}/${cat.slug}" />`).join('\n')}
-        <changefreq>weekly</changefreq>
-        <priority>0.7</priority>
-    </url>`).join('\n')}
+${categoryUrls}
 </urlset>`;
 
         return new Response(sitemap, {

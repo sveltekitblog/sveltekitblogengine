@@ -1,9 +1,9 @@
 -- BLOG_DB Korean Initial Seed Data
 -- 1. Languages
 INSERT OR IGNORE INTO languages (code, name, is_default, sort_order, fallback_message) VALUES
-('ko', '한국어', 1, 1, '이 포스트는 한국어로 작성되었습니다.'),
-('en', 'English', 0, 2, 'This post is written in English.'),
-('ja', '日本語', 0, 3, 'この投稿は日本語で書かれています。');
+('ko', '한국어', 1, 1, '이 글은 아직 한국어로 번역되지 않아 원문으로 표시됩니다.'),
+('en', 'English', 0, 2, 'This post is not yet available in English. Displaying the original version.'),
+('ja', '日本語', 0, 3, 'この記事はまだ日本語に翻訳されていないため、原文で表示しています。');
 
 -- 2. Blog Settings (Pure Korean Default with Premium Minimal Georgia Layout & Japanese Translations)
 INSERT OR IGNORE INTO blog_settings (key, value, updated_at) VALUES
