@@ -255,10 +255,9 @@ export const actions: Actions = {
                 postCleanupTasks.push(
                     (async () => {
                         try {
-                            const { removePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                            const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                            const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
-                            const postUrl = buildPostUrl(siteUrl, (post as any).lang || 'ko', (post as any).category_slug || '일반', slug);
+                            const { removePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                            const { siteUrl, defaultLang } = await getHubUrlContext(db);
+                            const postUrl = buildPostUrl(siteUrl, (post as any).lang || 'ko', (post as any).category_slug || '일반', slug, defaultLang);
                             await removePostFromHub(postUrl, db);
                         } catch (hubErr) {
                             console.warn('[Hub Delete Warning] Failed to remove post from hub:', hubErr);
@@ -377,15 +376,14 @@ export const actions: Actions = {
                 postTasks.push(
                     (async () => {
                         try {
-                            const { publishPostToHub, removePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                            const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                            const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
+                            const { publishPostToHub, removePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                            const { siteUrl, defaultLang } = await getHubUrlContext(db);
 
                             await Promise.all(
                                 syndicatedPostsToResync.map(async (p: any) => {
                                     const pLang = p.lang || 'ko';
-                                    const prevUrl = buildPostUrl(siteUrl, pLang, oldSlug, p.slug);
-                                    const newUrl = buildPostUrl(siteUrl, pLang, newSlug, p.slug);
+                                    const prevUrl = buildPostUrl(siteUrl, pLang, oldSlug, p.slug, defaultLang);
+                                    const newUrl = buildPostUrl(siteUrl, pLang, newSlug, p.slug, defaultLang);
                                     await removePostFromHub(prevUrl, db);
                                     await publishPostToHub({
                                         title: p.title,
@@ -394,6 +392,7 @@ export const actions: Actions = {
                                         content: p.content_type === 'markdown' ? p.content_markdown : p.content,
                                         contentType: p.content_type,
                                         categorySlug: newSlug,
+                                        hubCategory: p.hub_category || undefined,
                                         featuredImage: p.featured_image,
                                         tags: p.tags ? JSON.parse(p.tags) : [],
                                         lang: pLang,
@@ -493,14 +492,13 @@ export const actions: Actions = {
                     postTasks.push(
                         (async () => {
                             try {
-                                const { publishPostToHub, removePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                                const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                                const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
+                                const { publishPostToHub, removePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                                const { siteUrl, defaultLang } = await getHubUrlContext(db);
                                 await Promise.all(
                                     syndicated.map(async (p: any) => {
                                         const pLang = p.lang || 'ko';
-                                        const prevUrl = buildPostUrl(siteUrl, pLang, p.category_slug || '일반', p.slug);
-                                        const newUrl = buildPostUrl(siteUrl, pLang, targetSlug, p.slug);
+                                        const prevUrl = buildPostUrl(siteUrl, pLang, p.category_slug || '일반', p.slug, defaultLang);
+                                        const newUrl = buildPostUrl(siteUrl, pLang, targetSlug, p.slug, defaultLang);
                                         if (prevUrl !== newUrl) await removePostFromHub(prevUrl, db);
                                         await publishPostToHub({
                                             title: p.title,
@@ -509,6 +507,7 @@ export const actions: Actions = {
                                             content: p.content_type === 'markdown' ? p.content_markdown : p.content,
                                             contentType: p.content_type,
                                             categorySlug: targetSlug,
+                                            hubCategory: p.hub_category || undefined,
                                             featuredImage: p.featured_image,
                                             tags: p.tags ? JSON.parse(p.tags) : [],
                                             lang: pLang,
@@ -595,14 +594,13 @@ export const actions: Actions = {
                     postTasks.push(
                         (async () => {
                             try {
-                                const { publishPostToHub, hidePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                                const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                                const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
+                                const { publishPostToHub, hidePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                                const { siteUrl, defaultLang } = await getHubUrlContext(db);
                                 await Promise.all(
                                     syndicated.map(async (p: any) => {
                                         const pLang = p.lang || 'ko';
                                         const pCat = p.category_slug || '일반';
-                                        const postUrl = buildPostUrl(siteUrl, pLang, pCat, p.slug);
+                                        const postUrl = buildPostUrl(siteUrl, pLang, pCat, p.slug, defaultLang);
                                         const payload = {
                                             title: p.title,
                                             slug: p.slug,
@@ -610,6 +608,7 @@ export const actions: Actions = {
                                             content: p.content_type === 'markdown' ? p.content_markdown : p.content,
                                             contentType: p.content_type,
                                             categorySlug: pCat,
+                                            hubCategory: p.hub_category || undefined,
                                             featuredImage: p.featured_image,
                                             tags: p.tags ? JSON.parse(p.tags) : [],
                                             lang: pLang,
@@ -686,12 +685,11 @@ export const actions: Actions = {
                 cleanupTasks.push(
                     (async () => {
                         try {
-                            const { removePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                            const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                            const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
+                            const { removePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                            const { siteUrl, defaultLang } = await getHubUrlContext(db);
                             await Promise.all(
                                 syndicated.map((p: any) => {
-                                    const postUrl = buildPostUrl(siteUrl, p.lang || 'ko', p.category_slug || '일반', p.slug);
+                                    const postUrl = buildPostUrl(siteUrl, p.lang || 'ko', p.category_slug || '일반', p.slug, defaultLang);
                                     return removePostFromHub(postUrl, db);
                                 })
                             );

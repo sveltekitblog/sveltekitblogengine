@@ -123,6 +123,27 @@
     let tooltipSwitchUrl = $state("");
     let tooltipTimer: any = null;
 
+    function getLangSwitchUrl(targetLang: { code: string; is_default?: number }): string {
+        const isDefault = targetLang.is_default === 1;
+        const prefix = isDefault ? "" : "/" + targetLang.code;
+        const langCodes = ($page.data.languages || [])
+            .map((l: any) => l.code)
+            .filter(Boolean)
+            .join("|");
+        const cleanedPath = langCodes
+            ? ($page.url.pathname.replace(new RegExp(`^/(${langCodes})(?=/|$)`), "") || "/")
+            : ($page.url.pathname || "/");
+
+        if (/^\/tags(\/|$)/.test(cleanedPath)) {
+            const tagLangs = Array.isArray($page.data.tagLangs) ? $page.data.tagLangs : [];
+            if (!tagLangs.includes(targetLang.code)) {
+                return prefix || "/";
+            }
+        }
+
+        return prefix + (cleanedPath === "/" ? "" : cleanedPath) || "/";
+    }
+
     onMount(() => {
         if (!$page.data.languages || $page.data.languages.length <= 1) return;
 
@@ -162,11 +183,7 @@
             }
 
             if (matched && matched.code !== currentLangCode) {
-                const langCodes = $page.data.languages.map((l: any) => l.code).join("|");
-                const cleanedPath = $page.url.pathname.replace(new RegExp(`^/(${langCodes})(?=/|$)`), "") || "/";
-                const isDefault = matched.is_default === 1;
-                const prefix = isDefault ? "" : "/" + matched.code;
-                tooltipSwitchUrl = prefix + cleanedPath || "/";
+                tooltipSwitchUrl = getLangSwitchUrl(matched);
                 tooltipTargetLang = matched;
                 showLangTooltip = true;
 
@@ -1035,23 +1052,7 @@
                             >
                                 <div class="dropdown-inner">
                                     {#each $page.data.languages as lang}
-                                        {@const isDefault =
-                                            lang.is_default === 1}
-                                        {@const prefix = isDefault
-                                            ? ""
-                                            : "/" + lang.code}
-                                        {@const langCodes = $page.data.languages
-                                            .map((l: any) => l.code)
-                                            .join("|")}
-                                        {@const cleanedPath =
-                                            $page.url.pathname.replace(
-                                                new RegExp(
-                                                    `^/(${langCodes})(?=/|$)`,
-                                                ),
-                                                "",
-                                            )}
-                                        {@const finalUrl =
-                                            prefix + cleanedPath || "/"}
+                                        {@const finalUrl = getLangSwitchUrl(lang)}
                                         <a
                                             href={finalUrl}
                                             data-sveltekit-reload
@@ -1200,23 +1201,7 @@
                             >
                                 <div class="dropdown-inner">
                                     {#each $page.data.languages as lang}
-                                        {@const isDefault =
-                                            lang.is_default === 1}
-                                        {@const prefix = isDefault
-                                            ? ""
-                                            : "/" + lang.code}
-                                        {@const langCodes = $page.data.languages
-                                            .map((l: any) => l.code)
-                                            .join("|")}
-                                        {@const cleanedPath =
-                                            $page.url.pathname.replace(
-                                                new RegExp(
-                                                    `^/(${langCodes})(?=/|$)`,
-                                                ),
-                                                "",
-                                            )}
-                                        {@const finalUrl =
-                                            prefix + cleanedPath || "/"}
+                                        {@const finalUrl = getLangSwitchUrl(lang)}
                                         <a
                                             href={finalUrl}
                                             data-sveltekit-reload
@@ -1465,16 +1450,7 @@
                     </div>
                     <div class="category-chips">
                         {#each $page.data.languages as lang}
-                            {@const isDefault = lang.is_default === 1}
-                            {@const prefix = isDefault ? "" : "/" + lang.code}
-                            {@const langCodes = $page.data.languages
-                                .map((l: any) => l.code)
-                                .join("|")}
-                            {@const cleanedPath = $page.url.pathname.replace(
-                                new RegExp(`^/(${langCodes})(?=/|$)`),
-                                "",
-                            )}
-                            {@const finalUrl = prefix + cleanedPath || "/"}
+                            {@const finalUrl = getLangSwitchUrl(lang)}
                             <a
                                 href={finalUrl}
                                 data-sveltekit-reload

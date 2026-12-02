@@ -146,6 +146,21 @@ export const handle: Handle = async ({ event, resolve }) => {
             }
         } catch (e) { }
 
+        // 기본 언어 접두어(/ko, /ko/...) 중복 경로 301 정규화 (GET/HEAD 한정)
+        if (
+            reqLang &&
+            reqLang === dbDefaultLang &&
+            (event.request.method === 'GET' || event.request.method === 'HEAD')
+        ) {
+            const strippedPath = event.url.pathname.slice(`/${dbDefaultLang}`.length) || '/';
+            return new Response(null, {
+                status: 301,
+                headers: {
+                    Location: `${strippedPath}${event.url.search}`
+                }
+            });
+        }
+
         event.locals.dbDefaultLang = dbDefaultLang;
         event.locals.lang = langData?.code || dbDefaultLang;
         event.locals.langData = langData || { code: dbDefaultLang, name: dbDefaultLang === 'en' ? 'English' : '한국어', is_default: 1, fallback_message: dbDefaultLang === 'en' ? 'This post is not provided in your language.' : '이 글은 제공되지 않는 언어입니다.' };

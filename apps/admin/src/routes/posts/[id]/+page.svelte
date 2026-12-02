@@ -138,7 +138,7 @@
                     contentMarkdown: existingPost?.content_markdown || "",
                     thumbnailFit: existingPost?.thumbnail_fit || "cover",
                     submitToBoard: Boolean(existingPost?.is_syndicated),
-                    hubCategory: ""
+                    hubCategory: existingPost?.hub_category || ""
                 };
 
                 rawHtmlSnapshots[lang.code] = existingPost?.content || "";

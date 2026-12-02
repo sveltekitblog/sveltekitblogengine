@@ -19,7 +19,7 @@ import type { PageServerLoad, Actions } from './$types';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { marked } from 'marked';
 import { processContentHtml } from '$lib/utils/contentProcessor';
-import { syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
+import { isValidHubCategory, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
 
 // Configure marked
 marked.setOptions({
@@ -195,6 +195,8 @@ export const actions: Actions = {
                 const wantsSyndicate = item.submitToBoard === true || item.submitToBoard === 'true';
                 const shouldPublishToHub = status === 'published' && wantsSyndicate;
                 const isSyndicatedVal = shouldPublishToHub ? 1 : 0;
+                const rawHubCategory = typeof item.hubCategory === 'string' ? item.hubCategory.trim() : '';
+                const hubCategoryVal = isValidHubCategory(rawHubCategory) ? rawHubCategory : null;
 
                 // Check if exists
                 const existing = await db.prepare('SELECT id, status, is_syndicated, slug, category_slug, lang, published_at, created_at FROM posts WHERE id = ?').bind(id).first();
@@ -215,33 +217,31 @@ export const actions: Actions = {
                         UPDATE posts
                         SET title = ?, slug = ?, content = ?, excerpt = ?, category_slug = ?, type = ?,
                              author_id = ?, status = ?, tags = ?, featured_image = ?, lang = ?,
-                             content_type = ?, content_markdown = ?, thumbnail_fit = ?, is_syndicated = ?,
+                             content_type = ?, content_markdown = ?, thumbnail_fit = ?, is_syndicated = ?, hub_category = ?,
                              updated_at = ?,
                              published_at = ?
                         WHERE id = ?
                     `).bind(
                         title, slug, content, excerpt || '', type === 'post' ? (category || '일반') : null, type,
-                        author_id, status, tagsJson, featured_image, lang, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, nowIso, publishedAtVal, id
+                        author_id, status, tagsJson, featured_image, lang, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, hubCategoryVal, nowIso, publishedAtVal, id
                     ).run();
                 } else {
                     await db.prepare(`
-                        INSERT INTO posts (id, title, slug, content, excerpt, category_slug, type, author_id, status, tags, featured_image, lang, translation_group_id, content_type, content_markdown, thumbnail_fit, is_syndicated, created_at, updated_at, published_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO posts (id, title, slug, content, excerpt, category_slug, type, author_id, status, tags, featured_image, lang, translation_group_id, content_type, content_markdown, thumbnail_fit, is_syndicated, hub_category, created_at, updated_at, published_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     `).bind(
-                        id, title, slug, content, excerpt || '', type === 'post' ? (category || '일반') : null, type, author_id, status, tagsJson, featured_image, lang, groupId, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, nowIso, nowIso, publishedAtVal
+                        id, title, slug, content, excerpt || '', type === 'post' ? (category || '일반') : null, type, author_id, status, tagsJson, featured_image, lang, groupId, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, hubCategoryVal, nowIso, nowIso, publishedAtVal
                     ).run();
                 }
 
                 // 허브 동기화 / 비공개(숨김) 라이프사이클 처리
-                const hubCategory = typeof item.hubCategory === 'string' ? item.hubCategory.trim() : undefined;
                 const wasPublishedToHub = existing && prevStatus === 'published' && (existing as any).is_syndicated === 1;
                 if (shouldPublishToHub || wasPublishedToHub) {
                     hubTasks.push((async () => {
                         try {
-                            const { publishPostToHub, hidePostFromHub, removePostFromHub, buildPostUrl } = await import('$lib/server/hub');
-                            const { results: sRows } = await db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").all();
-                            const siteUrl = (sRows?.[0] as any)?.value || 'https://sveltekitblog.com';
-                            const currUrl = buildPostUrl(siteUrl, lang, category || '일반', slug);
+                            const { publishPostToHub, hidePostFromHub, removePostFromHub, buildPostUrl, getHubUrlContext } = await import('$lib/server/hub');
+                            const { siteUrl, defaultLang } = await getHubUrlContext(db);
+                            const currUrl = buildPostUrl(siteUrl, lang, category || '일반', slug, defaultLang);
 
                             // 💡 [핵심] 글 수정 시 수정일이 아닌 최초 발행일(published_at 또는 created_at)을 보존
                             const originalPublishedAt = publishedAtVal || (existing as any)?.published_at || (existing as any)?.created_at || nowIso;
@@ -251,7 +251,7 @@ export const actions: Actions = {
                                 const prevSlug = (existing as any).slug;
                                 const prevCat = (existing as any).category_slug || '일반';
                                 const prevLang = (existing as any).lang || 'ko';
-                                const prevUrl = buildPostUrl(siteUrl, prevLang, prevCat, prevSlug);
+                                const prevUrl = buildPostUrl(siteUrl, prevLang, prevCat, prevSlug, defaultLang);
 
                                 if (prevUrl && prevUrl !== currUrl) {
                                     await removePostFromHub(prevUrl, db);
@@ -267,7 +267,7 @@ export const actions: Actions = {
                                     content: contentType === 'markdown' ? contentMarkdown : content,
                                     contentType,
                                     categorySlug: category || '일반',
-                                    hubCategory,
+                                    hubCategory: hubCategoryVal || undefined,
                                     featuredImage: featured_image,
                                     tags: tagsJson,
                                     lang,

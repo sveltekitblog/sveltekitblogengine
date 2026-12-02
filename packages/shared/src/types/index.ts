@@ -46,4 +46,5 @@ export interface Post {
     contentType?: 'html' | 'markdown';
     contentMarkdown?: string;
     thumbnailFit?: 'cover' | 'contain';
+    hubCategory?: string;
 }

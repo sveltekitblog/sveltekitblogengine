@@ -16,7 +16,7 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
-import { extractThreePartHubContent, isValidHubCategory } from '@blog/shared';
+import { extractHubPlainText, isValidHubCategory } from '@blog/shared';
 
 export const DEFAULT_HUB_INGEST_URL = 'https://hub.sveltekitblog.com/api/v1/posts/ingest';
 
@@ -28,7 +28,7 @@ export interface PostSyncData {
     contentType?: string;     // 'html' | 'markdown'
     category?: string;
     categorySlug?: string;
-    hubCategory?: string;     // 에디터에서 선택한 허브 8대 공식 카테고리 슬러그 (DB 미저장, 전송 전용)
+    hubCategory?: string;     // 에디터에서 선택한 허브 8대 공식 카테고리 슬러그 (posts.hub_category 저장 및 전송)
     featuredImage?: string;
     tags?: string | string[];
     lang?: string;
@@ -90,9 +90,10 @@ export function resolveSiteName(siteTitleRaw: string | undefined, lang: string):
  * 허브 설정(URL, API Key, 사이트 대표 URL)을 DB에서 로드
  */
 async function getHubConfig(db: D1Database) {
-    const { results } = await db
-        .prepare("SELECT key, value FROM blog_settings WHERE key IN ('board_hub_url', 'board_api_key', 'siteUrl', 'site_title')")
-        .all();
+    const [{ results }, defaultLangRow] = await Promise.all([
+        db.prepare("SELECT key, value FROM blog_settings WHERE key IN ('board_hub_url', 'board_api_key', 'siteUrl', 'site_title')").all(),
+        db.prepare('SELECT code FROM languages WHERE is_default = 1 LIMIT 1').first<{ code?: string }>().catch(() => null)
+    ]);
 
     const map: Record<string, string> = {};
     (results || []).forEach((row: any) => { map[row.key] = row.value; });
@@ -107,16 +108,37 @@ async function getHubConfig(db: D1Database) {
 
     const siteUrl = (map['siteUrl'] || 'https://sveltekitblog.com').replace(/\/+$/, '');
     const siteTitleRaw = map['site_title'] || '';
+    const defaultLang = defaultLangRow?.code?.trim() || 'ko';
 
-    return { apiKey, ingestUrl, siteUrl, siteTitleRaw };
+    return { apiKey, ingestUrl, siteUrl, siteTitleRaw, defaultLang };
+}
+
+/**
+ * 허브 URL 생성에 필요한 siteUrl 및 기본 언어(is_default = 1)를 DB에서 조회
+ */
+export async function getHubUrlContext(db: D1Database): Promise<{ siteUrl: string; defaultLang: string }> {
+    const [siteRow, langRow] = await Promise.all([
+        db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").first<{ value?: string }>().catch(() => null),
+        db.prepare('SELECT code FROM languages WHERE is_default = 1 LIMIT 1').first<{ code?: string }>().catch(() => null)
+    ]);
+    return {
+        siteUrl: (siteRow?.value || 'https://sveltekitblog.com').replace(/\/+$/, ''),
+        defaultLang: langRow?.code?.trim() || 'ko'
+    };
 }
 
 /**
  * 포스트의 전체 공개 URL 생성 헬퍼
  */
-export function buildPostUrl(siteUrl: string, lang: string, categorySlug: string, slug: string): string {
+export function buildPostUrl(
+    siteUrl: string,
+    lang: string,
+    categorySlug: string,
+    slug: string,
+    defaultLang: string = 'ko'
+): string {
     const base = (siteUrl || 'https://sveltekitblog.com').replace(/\/+$/, '');
-    const cleanLang = (lang && lang !== 'ko') ? `/${lang}` : '';
+    const cleanLang = (lang && lang !== defaultLang) ? `/${lang}` : '';
     const cleanCat = categorySlug || 'general';
     return `${base}${cleanLang}/${cleanCat}/${slug}`;
 }
@@ -129,13 +151,15 @@ export async function publishPostToHub(post: PostSyncData, db: D1Database): Prom
     try {
         if (!db) return { success: false, reason: 'database_unavailable', lang, title: post.title };
 
-        const { apiKey, ingestUrl, siteUrl, siteTitleRaw } = await getHubConfig(db);
+        const { apiKey, ingestUrl, siteUrl, siteTitleRaw, defaultLang } = await getHubConfig(db);
         if (!apiKey) return { success: false, reason: 'no_api_key', lang, title: post.title };
 
         const categorySlug = post.categorySlug || post.category || 'general';
-        const postUrl = post.url || buildPostUrl(siteUrl, lang, categorySlug, post.slug);
-        // 900자 이하 시 전체, 900자 초과 시 앞 300자 + 중간 300자 + 뒤 300자(총 900자) 순수 텍스트 추출
-        const sampledContent = extractThreePartHubContent(post.content, post.contentType || 'html');
+        const postUrl = post.url || buildPostUrl(siteUrl, lang, categorySlug, post.slug, defaultLang);
+        // 명세 1-2, 2-1: HTML/Markdown 서식을 제거한 전체 본문 순수 텍스트 전송 (허브 서버가 검증 후 앞 600자 절삭 저장)
+        const fullPlainContent = extractHubPlainText(post.content, post.contentType || 'html')
+            .replace(/\s+/g, ' ')
+            .trim();
         const featuredImageUrl = makeAbsoluteUrl(post.featuredImage, siteUrl);
         const siteName = resolveSiteName(siteTitleRaw, lang);
         const resolvedHubCategory = isValidHubCategory(post.hubCategory)
@@ -160,7 +184,7 @@ export async function publishPostToHub(post: PostSyncData, db: D1Database): Prom
                 title: post.title,
                 site_name: siteName,
                 excerpt: post.excerpt || '',
-                content: sampledContent,
+                content: fullPlainContent,
                 original_url: postUrl,
                 featured_image: featuredImageUrl,
                 category: resolvedHubCategory,
@@ -237,11 +261,11 @@ export async function hidePostFromHub(post: PostSyncData, db: D1Database): Promi
     try {
         if (!db) return { success: false, reason: 'database_unavailable', lang, title: post.title };
 
-        const { apiKey, ingestUrl, siteUrl, siteTitleRaw } = await getHubConfig(db);
+        const { apiKey, ingestUrl, siteUrl, siteTitleRaw, defaultLang } = await getHubConfig(db);
         if (!apiKey) return { success: false, reason: 'no_api_key', lang, title: post.title };
 
         const categorySlug = post.categorySlug || post.category || 'general';
-        const postUrl = post.url || buildPostUrl(siteUrl, lang, categorySlug, post.slug);
+        const postUrl = post.url || buildPostUrl(siteUrl, lang, categorySlug, post.slug, defaultLang);
         const siteName = resolveSiteName(siteTitleRaw, lang);
 
         const featuredImageUrl = makeAbsoluteUrl(post.featuredImage, siteUrl);

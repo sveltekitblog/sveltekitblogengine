@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS posts (
     content_markdown TEXT,
     thumbnail_fit TEXT DEFAULT 'cover',
     is_syndicated INTEGER DEFAULT 0,
+    hub_category TEXT,
     view_count INTEGER DEFAULT 0,
     like_count INTEGER DEFAULT 0,
     UNIQUE(lang, slug)

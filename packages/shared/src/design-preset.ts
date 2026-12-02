@@ -162,11 +162,7 @@ export function sanitizeDesignPresetForSharing(rawPreset: any) {
         // 공지바(noticeBar): 색상·그림자·enabled 디자인은 유지하고 개인 문구·외부 URL만 초기화
         if (d.header.noticeBar) {
             d.header.noticeBar.badgeText = { ko: 'NOTICE', en: 'NOTICE', ja: 'NOTICE' };
-            d.header.noticeBar.text = {
-                ko: '공지사항 배너 디자인 미리보기입니다.',
-                en: 'Notice banner design preview.',
-                ja: 'お知らせバナーのデザインプレビューです。',
-            };
+            d.header.noticeBar.text = { ko: '', en: '', ja: '' };
             d.header.noticeBar.url = { ko: '', en: '', ja: '' };
             d.header.noticeBar.openInNewTab = false;
         }

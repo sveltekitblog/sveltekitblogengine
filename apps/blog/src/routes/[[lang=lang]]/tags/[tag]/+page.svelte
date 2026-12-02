@@ -18,9 +18,11 @@
 <script lang="ts">
     import PostListGrid from "$lib/components/PostListGrid.svelte";
     import SeoHead from "$lib/components/SeoHead.svelte";
+    import { page } from "$app/stores";
     import { t } from "$lib/i18n";
     let { data } = $props();
     const { seo, settings } = $derived(data);
+    const langPrefix = $derived($page.params.lang ? `/${$page.params.lang}` : "");
 </script>
 
 <SeoHead {seo} {settings} />
@@ -36,7 +38,7 @@
         posts={data.posts} 
         page={data.page} 
         hasNextPage={data.hasNextPage} 
-        baseUrl="/tags/{data.tag}" 
+        baseUrl="{langPrefix}/tags/{encodeURIComponent(data.tag)}" 
         fallbackMessage={$t("blog.search.no_posts_found", { default: "검색 결과가 없습니다." })}
     />
 </div>

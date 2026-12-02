@@ -160,7 +160,7 @@ function deployApp(appDir, projectName, acc, label) {
         // 새 코드 배포 이전에 테이블이 먼저 준비되도록 migrate → build → deploy 순서 보장
         const migrateSteps = [
             blogDb.name
-                ? `npx wrangler d1 execute ${blogDb.name} --remote --yes --file=packages/shared/migrations/schema-blog-db.sql`
+                ? `node scripts/migrate-blog-db.js ${blogDb.name}`
                 : null,
             userDb.name
                 ? `npx wrangler d1 execute ${userDb.name} --remote --yes --file=packages/shared/migrations/schema-user-db.sql`

@@ -61,6 +61,8 @@ export const posts = sqliteTable("posts", {
     contentType: text("content_type").default('html'),
     contentMarkdown: text("content_markdown"),
     thumbnailFit: text("thumbnail_fit").default('cover'),
+    isSyndicated: integer("is_syndicated").default(0),
+    hubCategory: text("hub_category"),
     viewCount: integer("view_count").default(0),
     likeCount: integer("like_count").default(0),
 }, (table) => [

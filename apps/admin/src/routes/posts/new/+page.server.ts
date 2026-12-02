@@ -19,7 +19,7 @@ import type { PageServerLoad, Actions } from './$types';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { marked } from 'marked';
 import { processContentHtml } from '$lib/utils/contentProcessor';
-import { syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
+import { isValidHubCategory, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
 
 // Configure marked
 marked.setOptions({
@@ -161,15 +161,17 @@ export const actions: Actions = {
                 const wantsSyndicate = item.submitToBoard === true || item.submitToBoard === 'true';
                 const shouldSyndicate = status === 'published' && wantsSyndicate;
                 const isSyndicatedVal = shouldSyndicate ? 1 : 0;
+                const rawHubCategory = typeof item.hubCategory === 'string' ? item.hubCategory.trim() : '';
+                const hubCategoryVal = isValidHubCategory(rawHubCategory) ? rawHubCategory : null;
                 const publishedAtVal = status === 'published'
                     ? nowIso
                     : (status === 'scheduled' ? (scheduledUtcMap.get(item) || null) : null);
 
                 await db.prepare(`
-                    INSERT INTO posts (id, title, slug, content, excerpt, category_slug, type, author_id, status, tags, featured_image, lang, translation_group_id, content_type, content_markdown, thumbnail_fit, is_syndicated, created_at, updated_at, published_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO posts (id, title, slug, content, excerpt, category_slug, type, author_id, status, tags, featured_image, lang, translation_group_id, content_type, content_markdown, thumbnail_fit, is_syndicated, hub_category, created_at, updated_at, published_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `).bind(
-                    id, title, slug, content, excerpt || '', type === 'post' ? (category || '일반') : null, type, author_id, status, tagsJson, featured_image, lang, groupId, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, nowIso, nowIso, publishedAtVal
+                    id, title, slug, content, excerpt || '', type === 'post' ? (category || '일반') : null, type, author_id, status, tagsJson, featured_image, lang, groupId, contentType, contentMarkdown || null, thumbnail_fit, isSyndicatedVal, hubCategoryVal, nowIso, nowIso, publishedAtVal
                 ).run();
                 createdIds[lang] = id;
 
@@ -180,7 +182,6 @@ export const actions: Actions = {
                 }
 
                 // 허브 자동 제출 훅 (status === 'published' & submitToBoard === true)
-                const hubCategory = typeof item.hubCategory === 'string' ? item.hubCategory.trim() : undefined;
                 if (shouldSyndicate) {
                     hubTasks.push((async () => {
                         try {
@@ -192,7 +193,7 @@ export const actions: Actions = {
                                 content: contentType === 'markdown' ? contentMarkdown : content,
                                 contentType,
                                 categorySlug: category || '일반',
-                                hubCategory,
+                                hubCategory: hubCategoryVal || undefined,
                                 featuredImage: featured_image,
                                 tags: tagsJson,
                                 lang

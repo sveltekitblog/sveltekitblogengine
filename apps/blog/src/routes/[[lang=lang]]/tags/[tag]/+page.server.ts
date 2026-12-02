@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
@@ -29,8 +29,22 @@ export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
     }
 
     try {
-        const posts = await db.getPostsByTag(tag, locals.lang || locals.dbDefaultLang, locals.dbDefaultLang);
-        const settings = await db.getSettings(locals.lang || locals.dbDefaultLang, locals.dbDefaultLang);
+        const defaultLang = dbDefaultLang || locals.dbDefaultLang || 'ko';
+        const currentLang = locals.lang || defaultLang;
+        const [posts, langsWithTagPosts, settings] = await Promise.all([
+            db.getPostsByTag(tag, currentLang, defaultLang),
+            db.getLangsWithPostsByTag(tag),
+            db.getSettings(currentLang, defaultLang)
+        ]);
+
+        if (posts.length === 0) {
+            error(404, 'Tag not found');
+        }
+
+        const activeLangCodes = (languages && languages.length > 0)
+            ? languages.map((l: any) => l.code)
+            : [defaultLang];
+        const validTagLangs = activeLangCodes.filter((code: string) => langsWithTagPosts.includes(code));
 
         const getTrans = (val: any) => {
             if (!val) return "";
@@ -49,29 +63,27 @@ export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
         const siteTitle = getTrans(settings?.site_title) || 'Blog';
         const siteUrl = settings?.siteUrl || url.origin;
         const cleanBase = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
-        const currentLang = locals.lang || locals.dbDefaultLang || 'ko';
-        const isDefaultLang = currentLang === (dbDefaultLang || 'ko');
+        const isDefaultLang = currentLang === defaultLang;
         const cleanUrl = `${cleanBase}${isDefaultLang ? '' : `/${currentLang}`}/tags/${encodeURIComponent(tag)}`;
         const isNoindex = settings?.tag_page_noindex !== 'false';
 
-        // 해당 태그의 포스트가 존재하는 언어만 hreflang alternate 생성 (noindex일 때는 생략)
+        // 실제 해당 태그 포스트가 존재하는 활성 언어만 hreflang alternate 생성 (noindex일 때는 생략)
         let alternates: { lang: string; url: string }[] = [];
         if (!isNoindex) {
-            const langsWithTagPosts = locals.db ? await locals.db.getLangsWithPostsByTag(tag) : [dbDefaultLang || 'ko'];
-            const activeLangs = (languages && languages.length > 0)
-                ? languages.map((l: any) => l.code).filter((code: string) =>
-                    code === (dbDefaultLang || 'ko') || langsWithTagPosts.includes(code))
-                : [dbDefaultLang || 'ko'];
-            alternates = activeLangs.map((code: string) => ({
+            alternates = validTagLangs.map((code: string) => ({
                 lang: code,
-                url: `${cleanBase}${code === (dbDefaultLang || 'ko') ? '' : `/${code}`}/tags/${encodeURIComponent(tag)}`
+                url: `${cleanBase}${code === defaultLang ? '' : `/${code}`}/tags/${encodeURIComponent(tag)}`
             }));
         }
 
-        const xDefaultUrl = isNoindex ? '' : `${cleanBase}/tags/${encodeURIComponent(tag)}`;
+        const xDefaultLang = validTagLangs.includes(defaultLang) ? defaultLang : validTagLangs[0];
+        const xDefaultUrl = (!isNoindex && xDefaultLang)
+            ? `${cleanBase}${xDefaultLang === defaultLang ? '' : `/${xDefaultLang}`}/tags/${encodeURIComponent(tag)}`
+            : '';
 
         return {
             tag,
+            tagLangs: validTagLangs,
             posts,
             page: 1,
             hasNextPage: false,
@@ -87,7 +99,8 @@ export const load: PageServerLoad = async ({ params, locals, url, parent }) => {
             settings
         };
     } catch (err) {
-                console.error('Error loading tag posts:', err);
+        if (isHttpError(err)) throw err;
+        console.error('Error loading tag posts:', err);
         error(500, 'Error loading posts');
     }
 };
