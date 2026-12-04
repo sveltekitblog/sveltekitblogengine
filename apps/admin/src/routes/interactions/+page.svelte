@@ -622,4 +622,46 @@
     .btn-save:hover { background: #2563eb; }
     .btn-cancel { background: #f3f4f6; color: #4b5563; }
     .btn-cancel:hover { background: #e5e7eb; }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    h1 { font-size: var(--adm-fs-h1, 1.35rem); color: var(--adm-text, #18181b); }
+    .subtitle, .empty, .meta .date { font-size: var(--adm-fs-sm, 0.78rem); color: var(--adm-muted, #71717a); }
+    .search-box input, .modal-textarea {
+        background: var(--adm-input-bg, #ffffff);
+        border-color: var(--adm-input-border, #d6d3cd);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .tabs { border-bottom-color: var(--adm-border, #e7e5de); }
+    .tabs button { color: var(--adm-muted, #71717a); font-size: var(--adm-fs-body, 0.84rem); }
+    .tabs button:hover { color: var(--adm-text, #18181b); }
+    .tabs button.active { color: var(--adm-accent-text, #18181b); border-bottom-color: var(--adm-accent, #18181b); }
+    .badge { background: var(--adm-card-subtle, #f7f6f2); color: var(--adm-muted, #71717a); font-size: var(--adm-fs-xs, 0.72rem); }
+    .tabs button.active .badge { background: var(--adm-accent-soft, #f1efea); color: var(--adm-accent-text, #18181b); }
+    .table-container, .modal-box {
+        background: var(--adm-card, #ffffff);
+        border: 1px solid var(--adm-border, #e7e5de);
+        border-radius: var(--adm-radius, 8px);
+        box-shadow: var(--adm-shadow, none);
+    }
+    .interactions-table th {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+        border-bottom-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    .interactions-table td {
+        border-bottom-color: var(--adm-border, #e7e5de);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .interactions-table tr:hover td { background: var(--adm-card-subtle, #f7f6f2); }
+    .avatar-placeholder { background: var(--adm-card-subtle, #f7f6f2); color: var(--adm-muted, #71717a); }
+    .meta strong, .content-text, .modal-box h3 { color: var(--adm-text, #18181b); }
+    .post-ref a { color: var(--adm-accent-text, #18181b); }
+    .btn-icon, .btn-cancel { background: var(--adm-card-subtle, #f7f6f2); color: var(--adm-muted, #71717a); }
+    .btn-icon:hover, .btn-cancel:hover { background: var(--adm-sidebar-hover, #eae7df); color: var(--adm-text, #18181b); }
+    .reply-target { background: var(--adm-card-subtle, #f7f6f2); color: var(--adm-muted, #71717a); border-left-color: var(--adm-accent, #18181b); }
+    .btn-save { background: var(--adm-accent, #18181b); color: var(--adm-accent-fg, #ffffff); font-size: var(--adm-fs-sm, 0.78rem); }
+    .btn-save:hover { background: var(--adm-accent, #18181b); filter: brightness(0.92); }
 </style>

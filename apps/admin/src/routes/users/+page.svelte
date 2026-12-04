@@ -533,4 +533,46 @@
         padding: 0.6rem 1.25rem; border-radius: 0.375rem; border: 1px solid #d1d5db;
         background: white; color: #374151; font-weight: 600; cursor: pointer;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    h1 { font-size: var(--adm-fs-h1, 1.35rem); color: var(--adm-text, #18181b); }
+    .subtitle, .meta .email, .empty, .hint { font-size: var(--adm-fs-sm, 0.78rem); color: var(--adm-muted, #71717a); }
+    .search-box input, .form-group textarea, .input-with-icon input {
+        background: var(--adm-input-bg, #ffffff);
+        border-color: var(--adm-input-border, #d6d3cd);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .search-box input:focus { border-color: var(--adm-accent, #18181b); }
+    .table-container, .modal-content {
+        background: var(--adm-card, #ffffff);
+        border: 1px solid var(--adm-border, #e7e5de);
+        border-radius: var(--adm-radius, 8px);
+        box-shadow: var(--adm-shadow, none);
+    }
+    .user-table th {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+        border-bottom-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    .user-table td {
+        border-bottom-color: var(--adm-border, #e7e5de);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .user-table tr:hover td { background: var(--adm-card-subtle, #f7f6f2); }
+    .avatar-placeholder, .role-badge, .user-preview, .modal-footer {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+    }
+    .role-badge.admin { background: var(--adm-accent-soft, #f1efea); color: var(--adm-accent-text, #18181b); }
+    .meta strong, .modal-header h3, .form-group label, .checkbox-label { color: var(--adm-text, #18181b); }
+    .modal-header { border-bottom-color: var(--adm-border, #e7e5de); }
+    .btn-icon, .btn-cancel {
+        background: var(--adm-card, #ffffff);
+        border-color: var(--adm-border, #e7e5de);
+        color: var(--adm-muted, #71717a);
+    }
+    .btn-icon:hover, .btn-cancel:hover { background: var(--adm-card-subtle, #f7f6f2); color: var(--adm-text, #18181b); }
 </style>

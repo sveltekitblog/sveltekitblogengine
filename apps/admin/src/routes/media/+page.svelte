@@ -2075,4 +2075,196 @@
         background: #f8fafc;
         border-color: #cbd5e1;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .page-header h1 {
+        font-size: var(--adm-fs-h1);
+        color: var(--adm-text);
+    }
+    .settings-section h2,
+    .danger-header h2,
+    .modal-header h2 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .settings-section h3 {
+        font-size: var(--adm-fs-h3);
+        color: var(--adm-text);
+    }
+    .settings-desc,
+    .settings-loading,
+    .danger-desc,
+    .empty-state {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text-muted);
+    }
+    .info-card,
+    .breadcrumb,
+    .storage-card,
+    .proxy-radio,
+    .sync-tool-card,
+    .folder-item,
+    .confirmation-box {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .info-card {
+        font-size: var(--adm-fs-sm);
+    }
+    .info-card code,
+    .generic-file-preview .file-ext {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text-muted);
+    }
+    .info-card .hint,
+    .storage-card-desc,
+    .field-hint,
+    .proxy-radio small,
+    .sync-tool-header p,
+    .folder-item span,
+    .file-name {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+    }
+    .folder-item span,
+    .file-name {
+        color: var(--adm-text);
+    }
+    .file-size {
+        font-size: 0.68rem;
+        color: var(--adm-text-subtle);
+    }
+    .tabs {
+        border-bottom-color: var(--adm-border);
+    }
+    .tabs button {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text-muted);
+    }
+    .tabs button:hover,
+    .tabs button.active {
+        color: var(--adm-accent);
+    }
+    .tabs button.active {
+        border-bottom-color: var(--adm-accent);
+    }
+    .danger-tab.active {
+        background: rgba(239, 68, 68, 0.1);
+    }
+    .breadcrumb-item {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-accent);
+    }
+    .breadcrumb-item:hover,
+    .refresh-btn:hover {
+        background: var(--adm-surface-hover);
+    }
+    .refresh-btn,
+    .close-btn {
+        color: var(--adm-text-muted);
+    }
+    .close-btn:hover {
+        color: var(--adm-text);
+    }
+    .storage-card:hover {
+        border-color: var(--adm-border-strong);
+        background: var(--adm-surface-hover);
+    }
+    .storage-card.selected,
+    .proxy-radio:has(input:checked),
+    .file-item.selected {
+        border-color: var(--adm-accent);
+        background: var(--adm-accent-soft);
+    }
+    .storage-card strong,
+    .proxy-radio strong,
+    .sync-tool-header strong,
+    .settings-form label,
+    .proxy-label,
+    .confirmation-box label {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text);
+    }
+    .settings-form input,
+    .confirmation-box input {
+        background: var(--adm-surface);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .settings-form input:focus {
+        border-color: var(--adm-accent);
+        box-shadow: 0 0 0 2px var(--adm-accent-soft);
+    }
+    .proxy-radio input[type="radio"] {
+        accent-color: var(--adm-accent);
+    }
+    .save-btn,
+    .sync-btn {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+        font-size: var(--adm-fs-sm);
+    }
+    .save-btn:hover:not(:disabled),
+    .sync-btn:hover:not(:disabled) {
+        background: var(--adm-accent-hover);
+    }
+    .save-btn:disabled,
+    .sync-btn:disabled {
+        background: var(--adm-border-strong);
+        color: var(--adm-text-subtle);
+    }
+    .sync-tool-header {
+        color: var(--adm-accent);
+    }
+    .folder-item:hover {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: #f59e0b;
+    }
+    .file-item,
+    .modal-container {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .file-item:hover {
+        border-color: var(--adm-accent);
+    }
+    .file-preview,
+    .generic-file-preview {
+        background: var(--adm-surface-alt);
+    }
+    .media-table th,
+    .media-table td {
+        border-bottom-color: var(--adm-border);
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text);
+    }
+    .media-table th {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+    }
+    .url-cell a {
+        color: var(--adm-accent);
+        font-size: var(--adm-fs-sm);
+    }
+    .danger-card {
+        background: var(--adm-surface);
+        border-color: rgba(239, 68, 68, 0.3);
+    }
+    .btn-secondary {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-secondary:hover {
+        background: var(--adm-surface-hover);
+        border-color: var(--adm-border-strong);
+    }
+    .btn-danger,
+    .btn-purge {
+        font-size: var(--adm-fs-sm);
+    }
 </style>

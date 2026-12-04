@@ -170,4 +170,13 @@
         color: #6b7280;
     }
     .error { color: #ef4444; }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .modal-content { background: var(--adm-card, #ffffff); border: 1px solid var(--adm-border, #e7e5de); border-radius: var(--adm-radius, 8px); }
+    .modal-header { border-bottom-color: var(--adm-border, #e7e5de); }
+    .modal-header h3, .entry-content { color: var(--adm-text, #18181b); font-size: var(--adm-fs-body, 0.84rem); }
+    .modal-header h3 { font-size: var(--adm-fs-h2, 1rem); }
+    .close-btn, .entry-date, .loader, .empty { color: var(--adm-muted, #71717a); }
+    .activity-item { border-bottom-color: var(--adm-border, #e7e5de); }
+    .icon { color: var(--adm-accent-text, #18181b); }
 </style>

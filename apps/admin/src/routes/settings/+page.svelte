@@ -18,8 +18,9 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
     import type { PageData, ActionData } from "./$types";
-    import { Settings, Save, Globe, Search, LayoutDashboard, Code, UserCog, Shield, Download, Upload, AlertTriangle, RefreshCcw, Share2 } from "lucide-svelte";
+    import { Settings, Save, Globe, Search, LayoutDashboard, Code, UserCog, Shield, Download, Upload, AlertTriangle, RefreshCcw, Share2, Palette } from "lucide-svelte";
     import { t } from "$lib/i18n.svelte";
+    import { adminTheme, ADMIN_THEMES } from "$lib/adminTheme.svelte";
     import { SOCIAL_PROVIDER_META, PRIMARY_PROVIDERS, EXTRA_PROVIDERS } from "@blog/shared";
 
     let { data, form }: { data: PageData, form: ActionData } = $props();
@@ -284,6 +285,42 @@
     {#if form?.error}
         <div class="alert error">{form.error}</div>
     {/if}
+
+    <!-- Admin Interface Theme Selector (3 Themes) -->
+    <section class="card mb-6" style="background: var(--adm-card, #fff); border: 1px solid var(--adm-border, #e2e8f0); border-radius: var(--adm-radius, 8px); padding: 1.25rem;">
+        <div class="flex items-center gap-2 mb-1">
+            <Palette size={18} />
+            <h2 class="text-base font-semibold m-0">{t('admin.theme.section_title', { default: '어드민 화면 테마' })}</h2>
+        </div>
+        <p class="text-xs mb-4" style="color: var(--adm-muted, #64748b);">
+            {t('admin.theme.section_desc', { default: '관리자 화면에 적용할 테마를 선택합니다. (블로그 방문자 화면에는 영향을 주지 않습니다.)' })}
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {#each ADMIN_THEMES as opt}
+                {@const isActive = adminTheme.value === opt.id}
+                <button
+                    type="button"
+                    onclick={() => (adminTheme.value = opt.id)}
+                    class="text-left p-3.5 rounded-lg transition cursor-pointer"
+                    style="background: {isActive ? 'var(--adm-accent-soft, #f1efea)' : 'var(--adm-card-subtle, #f8fafc)'}; border: 1.5px solid {isActive ? 'var(--adm-accent, #18181b)' : 'var(--adm-border, #e2e8f0)'};"
+                >
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-sm font-semibold" style="color: var(--adm-text, #18181b);">
+                            {t(opt.labelKey, { default: opt.defaultLabel })}
+                        </span>
+                        <div class="flex items-center gap-1">
+                            {#each opt.swatches as hex}
+                                <span class="w-3 h-3 rounded-full border border-black/15" style="background: {hex};"></span>
+                            {/each}
+                        </div>
+                    </div>
+                    <p class="text-xs m-0 leading-relaxed" style="color: var(--adm-muted, #64748b);">
+                        {t(opt.descKey, { default: opt.defaultDesc })}
+                    </p>
+                </button>
+            {/each}
+        </div>
+    </section>
 
     <!-- Language Tabs -->
     {#if languages.length > 0}
@@ -1291,5 +1328,119 @@
     @keyframes spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
+    }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .page-header h1 {
+        font-size: var(--adm-fs-h1);
+        color: var(--adm-text);
+    }
+    .subtitle {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text-muted);
+    }
+    .settings-card,
+    .backup-action-btn {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .card-header {
+        background: var(--adm-surface-alt);
+        border-bottom-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .card-header h2 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .form-group label {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-text);
+    }
+    .form-group input,
+    .form-group textarea,
+    .admin-name-input {
+        background: var(--adm-surface);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .admin-name-input:focus {
+        border-color: var(--adm-accent);
+        box-shadow: 0 0 0 3px var(--adm-accent-soft);
+    }
+    .btn-save {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+        font-size: var(--adm-fs-body);
+    }
+    .btn-save:hover:not(:disabled) {
+        background: var(--adm-accent-hover);
+    }
+    .lang-tab-btn {
+        border-color: var(--adm-border);
+        background: var(--adm-surface-alt);
+        color: var(--adm-text-muted);
+        font-size: var(--adm-fs-sm);
+    }
+    .lang-tab-btn:hover {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text);
+    }
+    .lang-tab-btn.active {
+        background: var(--adm-accent-soft);
+        border-color: var(--adm-accent);
+        color: var(--adm-accent);
+    }
+    .lang-badge,
+    .admin-info-value-code {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text-muted);
+    }
+    .admin-account-info {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border);
+    }
+    .admin-info-label {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-subtle);
+    }
+    .admin-info-value-bold,
+    .btn-title {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text);
+    }
+    .admin-info-value,
+    .admin-hint,
+    .btn-desc {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-text-muted);
+    }
+    .btn-desc {
+        font-size: var(--adm-fs-xs);
+    }
+    .btn-admin-update {
+        background: var(--adm-accent-soft);
+        color: var(--adm-accent);
+        border-color: var(--adm-accent);
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-admin-update:hover:not(:disabled) {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+    }
+    .provider-btn:not(.active) {
+        background: var(--adm-surface-alt);
+        color: var(--adm-text-muted);
+        border-color: var(--adm-border);
+        font-size: var(--adm-fs-sm);
+    }
+    .provider-btn:not(.active):hover {
+        background: var(--adm-surface-hover);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
     }
 </style>

@@ -94,3 +94,162 @@
         display: none;
     }
 }
+
+/* ==========================================================================
+   SKBE Admin 3-Theme Token System (Paper & Ink / Warm Svelte / Graphite Studio)
+   ========================================================================== */
+
+.admin-layout[data-admin-theme="paper"] {
+    --adm-bg: #FAF9F6;
+    --adm-sidebar-bg: #F3F1EC;
+    --adm-sidebar-border: #E5E2DA;
+    --adm-sidebar-text: #57534E;
+    --adm-sidebar-text-active: #18181B;
+    --adm-sidebar-hover: #EAE7DF;
+    --adm-sidebar-active-bg: #FFFFFF;
+    --adm-sidebar-active-border: #DFDCD2;
+    --adm-card: #FFFFFF;
+    --adm-card-subtle: #F7F6F2;
+    --adm-border: #E7E5DE;
+    --adm-text: #18181B;
+    --adm-muted: #71717A;
+    --adm-accent: #18181B;
+    --adm-accent-fg: #FFFFFF;
+    --adm-accent-soft: #F1EFEA;
+    --adm-accent-text: #18181B;
+    --adm-input-bg: #FFFFFF;
+    --adm-input-border: #D6D3CD;
+    --adm-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+    --adm-radius: 8px;
+    color-scheme: light;
+}
+
+.admin-layout[data-admin-theme="warm-svelte"] {
+    --adm-bg: #FCFBF8;
+    --adm-sidebar-bg: #F4F0E8;
+    --adm-sidebar-border: #E6DFD3;
+    --adm-sidebar-text: #6B6258;
+    --adm-sidebar-text-active: #292524;
+    --adm-sidebar-hover: #EBE5D9;
+    --adm-sidebar-active-bg: #FFFFFF;
+    --adm-sidebar-active-border: #F5C7B3;
+    --adm-card: #FFFFFF;
+    --adm-card-subtle: #F9F6F0;
+    --adm-border: #E8E2D7;
+    --adm-text: #292524;
+    --adm-muted: #78716C;
+    --adm-accent: #E63B00;
+    --adm-accent-fg: #FFFFFF;
+    --adm-accent-soft: #FFF0E8;
+    --adm-accent-text: #C23200;
+    --adm-input-bg: #FFFFFF;
+    --adm-input-border: #DDD5C7;
+    --adm-shadow: 0 1px 2px rgba(41, 37, 36, 0.035);
+    --adm-radius: 10px;
+    color-scheme: light;
+}
+
+.admin-layout[data-admin-theme="graphite"] {
+    --adm-bg: #1E2025;
+    --adm-sidebar-bg: #181A1F;
+    --adm-sidebar-border: #2B2F37;
+    --adm-sidebar-text: #9BA1AE;
+    --adm-sidebar-text-active: #F3F4F6;
+    --adm-sidebar-hover: #23262E;
+    --adm-sidebar-active-bg: #2A2E37;
+    --adm-sidebar-active-border: #393F4B;
+    --adm-card: #252830;
+    --adm-card-subtle: #2C303A;
+    --adm-border: #323743;
+    --adm-text: #F0F2F5;
+    --adm-muted: #98A0B0;
+    --adm-accent: #F06435;
+    --adm-accent-fg: #FFFFFF;
+    --adm-accent-soft: rgba(240, 100, 53, 0.16);
+    --adm-accent-text: #FF8A65;
+    --adm-input-bg: #1B1D22;
+    --adm-input-border: #3A404D;
+    --adm-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    --adm-radius: 8px;
+    color-scheme: dark;
+}
+
+/* Graphite Studio 전역 다크 그레이 표면 보정 (모바일 뷰어 및 블로그 프리뷰 .preview-window 완전 격리) */
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content {
+    color: var(--adm-text);
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(.bg-white):not(.preview-window):not(.preview-window *) {
+    background-color: var(--adm-card) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(.bg-gray-50, .bg-slate-50, .bg-zinc-50, .bg-gray-100, .bg-slate-100):not(.preview-window):not(.preview-window *) {
+    background-color: var(--adm-card-subtle) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(.text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800, .text-zinc-900, .text-black):not(.preview-window):not(.preview-window *) {
+    color: var(--adm-text) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(.text-gray-700, .text-gray-600, .text-gray-500, .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400):not(.preview-window):not(.preview-window *) {
+    color: var(--adm-muted) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(.border-gray-200, .border-gray-300, .border-slate-200, .border-slate-300, .border-gray-100, .border-slate-100):not(.preview-window):not(.preview-window *) {
+    border-color: var(--adm-border) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea):not(.preview-window):not(.preview-window *) {
+    background-color: var(--adm-input-bg) !important;
+    color: var(--adm-text) !important;
+    border-color: var(--adm-input-border) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(table, thead, tbody, tr, th, td):not(.preview-window):not(.preview-window *) {
+    border-color: var(--adm-border) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(th):not(.preview-window):not(.preview-window *) {
+    background-color: var(--adm-card-subtle) !important;
+    color: var(--adm-muted) !important;
+}
+
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content .preview-area {
+    background-color: #16181D !important;
+}
+
+/* ==========================================================================
+   SKBE Admin Unified Typography Scale (Centralized)
+   ========================================================================== */
+
+.admin-layout[data-admin-theme]:not(.mobile-viewer) {
+    --adm-fs-h1: 1.35rem;
+    --adm-fs-h2: 1rem;
+    --adm-fs-h3: 0.88rem;
+    --adm-fs-body: 0.84rem;
+    --adm-fs-sm: 0.78rem;
+    --adm-fs-xs: 0.72rem;
+    font-size: var(--adm-fs-body);
+    line-height: 1.5;
+}
+
+.admin-layout[data-admin-theme]:not(.mobile-viewer) .content :is(h1):not(.preview-window):not(.preview-window *):not(.ProseMirror):not(.ProseMirror *) {
+    font-size: var(--adm-fs-h1);
+    letter-spacing: -0.02em;
+    color: var(--adm-text);
+}
+
+.admin-layout[data-admin-theme]:not(.mobile-viewer) .content :is(h2):not(.preview-window):not(.preview-window *):not(.ProseMirror):not(.ProseMirror *) {
+    font-size: var(--adm-fs-h2);
+    letter-spacing: -0.015em;
+    color: var(--adm-text);
+}
+
+.admin-layout[data-admin-theme]:not(.mobile-viewer) .content :is(h3):not(.preview-window):not(.preview-window *):not(.ProseMirror):not(.ProseMirror *) {
+    font-size: var(--adm-fs-h3);
+    color: var(--adm-text);
+}
+
+.admin-layout[data-admin-theme]:not(.mobile-viewer) .content :is(table, th, td):not(.preview-window):not(.preview-window *):not(.ProseMirror):not(.ProseMirror *) {
+    font-variant-numeric: tabular-nums;
+}

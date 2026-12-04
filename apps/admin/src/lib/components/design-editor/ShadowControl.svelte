@@ -120,16 +120,16 @@
     .shadow-editor-box {
         margin-top: 1rem;
         padding: 0.85rem;
-        background-color: #f8fafc;
-        border-radius: 8px;
-        border: 1px solid #e2e8f0;
+        background-color: var(--adm-card-subtle, #f8fafc);
+        border-radius: var(--adm-radius, 8px);
+        border: 1px solid var(--adm-border, #e2e8f0);
     }
 
     /* 섹션 제목 */
     .section-title {
-        font-size: 0.7rem; /* depth-4 기준 */
+        font-size: var(--adm-fs-xs, 0.72rem);
         font-weight: 700;
-        color: #64748b;
+        color: var(--adm-muted, #64748b);
         text-transform: uppercase;
         letter-spacing: 0.05em;
         margin-bottom: 0.75rem;
@@ -152,11 +152,11 @@
         min-width: 0;
     }
 
-    /* 상세 레이블 (0.6rem) */
+    /* 상세 레이블 */
     .detail-label {
-        font-size: 0.6rem;
+        font-size: var(--adm-fs-xs, 0.72rem);
         font-weight: 700;
-        color: #94a3b8;
+        color: var(--adm-muted, #94a3b8);
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
@@ -165,10 +165,11 @@
     .shadow-input {
         width: 100%;
         padding: 0.4rem;
-        font-size: 0.8rem;
-        border: 1px solid #cbd5e1;
+        font-size: var(--adm-fs-sm, 0.78rem);
+        border: 1px solid var(--adm-input-border, #cbd5e1);
         border-radius: 4px;
-        background-color: #ffffff;
+        background-color: var(--adm-input-bg, #ffffff);
+        color: var(--adm-text, #18181b);
         min-width: 0;
     }
 
@@ -176,6 +177,6 @@
     .color-picker-section {
         margin-top: 1rem;
         padding-top: 1rem;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid var(--adm-border, #e2e8f0);
     }
 </style>

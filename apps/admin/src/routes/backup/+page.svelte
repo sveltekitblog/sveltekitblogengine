@@ -789,4 +789,76 @@
     :global(.spinning) {
         animation: spin 1s linear infinite;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .page-header h1 {
+        font-size: var(--adm-fs-h1);
+        color: var(--adm-text);
+    }
+    .info-card,
+    .form-header,
+    .custom-file-row,
+    .progress-box {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .info-card {
+        font-size: var(--adm-fs-body);
+    }
+    .settings-form {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+    }
+    .form-header h3 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .form-header p,
+    .field-hint,
+    .file-name-label,
+    .progress-status {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-text-muted);
+    }
+    .field-hint,
+    .progress-status {
+        font-size: var(--adm-fs-xs);
+    }
+    .setting-row {
+        border-bottom-color: var(--adm-border);
+    }
+    .setting-info label,
+    .progress-header {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text);
+    }
+    .btn-primary {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-primary:hover:not(:disabled) {
+        background: var(--adm-accent-hover);
+    }
+    .btn-danger {
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-file-browse {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-file-browse:hover {
+        background: var(--adm-border-strong);
+    }
+    .status-msg {
+        font-size: var(--adm-fs-sm);
+    }
+    .progress-bg {
+        background-color: var(--adm-border);
+    }
+    .progress-bar {
+        background-color: var(--adm-accent);
+    }
 </style>

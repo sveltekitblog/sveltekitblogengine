@@ -103,7 +103,7 @@ export const actions: Actions = {
             if (action === 'add') {
                 const code = data.get('code') as string;
                 const name = data.get('name') as string;
-                const fallback_message = data.get('fallback_message') as string;
+                const fallback_message = (data.get('fallback_message') as string) || '';
                 const is_default = data.get('is_default') === 'true' ? 1 : 0;
                 
                 if (is_default) {
@@ -118,7 +118,6 @@ export const actions: Actions = {
             } else if (action === 'update') {
                 const code = data.get('code') as string;
                 const name = data.get('name') as string;
-                const fallback_message = data.get('fallback_message') as string;
                 const is_default = data.get('is_default') === 'true' ? 1 : 0;
                 
                 if (is_default) {
@@ -128,12 +127,12 @@ export const actions: Actions = {
                 // Allow setting is_default only if checked (ignoring unchecked to prevent no-default state easily, but could force one)
                 if (is_default) {
                     await db.prepare(`
-                        UPDATE languages SET name = ?, fallback_message = ?, is_default = 1 WHERE code = ?
-                    `).bind(name, fallback_message, code).run();
+                        UPDATE languages SET name = ?, is_default = 1 WHERE code = ?
+                    `).bind(name, code).run();
                 } else {
                     await db.prepare(`
-                        UPDATE languages SET name = ?, fallback_message = ? WHERE code = ?
-                    `).bind(name, fallback_message, code).run();
+                        UPDATE languages SET name = ? WHERE code = ?
+                    `).bind(name, code).run();
                 }
                 
             } else if (action === 'delete') {

@@ -197,13 +197,15 @@
                                 <input type="text" bind:value={newTranslations[lang.code]} placeholder={t('admin.lang.cat_name_placeholder', { name: lang.name })} class="w-full" />
                             </td>
                         {/each}
-                        <td class="actions-cell">
-                            <button class="btn icon primary" disabled={saving} onclick={() => saveCategoryGroup(newSlug, newTranslations, true)} title={t('admin.common.save')}>
-                                <Check size={16} />
-                            </button>
-                            <button class="btn icon danger" disabled={saving} onclick={cancelAdd} title={t('blog.common.cancel')}>
-                                <X size={16} />
-                            </button>
+                        <td>
+                            <div class="actions-cell">
+                                <button class="btn icon primary" disabled={saving} onclick={() => saveCategoryGroup(newSlug, newTranslations, true)} title={t('admin.common.save')}>
+                                    <Check size={16} />
+                                </button>
+                                <button class="btn icon danger" disabled={saving} onclick={cancelAdd} title={t('blog.common.cancel')}>
+                                    <X size={16} />
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 {/if}
@@ -224,22 +226,24 @@
                                 {/if}
                             </td>
                         {/each}
-                        <td class="actions-cell">
-                            {#if editingSlug === slug}
-                                <button class="btn icon primary" disabled={saving} onclick={() => saveCategoryGroup(slug, editTranslations)} title={t('admin.common.save')}>
-                                    <Save size={16} />
-                                </button>
-                                <button class="btn icon danger" disabled={saving} onclick={cancelEdit} title={t('blog.common.cancel')}>
-                                    <X size={16} />
-                                </button>
-                            {:else}
-                                <button class="btn icon" disabled={saving} onclick={() => startEdit(slug)} title={t('admin.lang.cat_edit_tooltip')}>
-                                    <Edit2 size={16} />
-                                </button>
-                                <button class="btn icon danger" disabled={saving} onclick={() => deleteCategoryGroup(slug)} title={t('admin.lang.cat_delete_tooltip')}>
-                                    <Trash2 size={16} />
-                                </button>
-                            {/if}
+                        <td>
+                            <div class="actions-cell">
+                                {#if editingSlug === slug}
+                                    <button class="btn icon primary" disabled={saving} onclick={() => saveCategoryGroup(slug, editTranslations)} title={t('admin.common.save')}>
+                                        <Save size={16} />
+                                    </button>
+                                    <button class="btn icon danger" disabled={saving} onclick={cancelEdit} title={t('blog.common.cancel')}>
+                                        <X size={16} />
+                                    </button>
+                                {:else}
+                                    <button class="btn icon" disabled={saving} onclick={() => startEdit(slug)} title={t('admin.lang.cat_edit_tooltip')}>
+                                        <Edit2 size={16} />
+                                    </button>
+                                    <button class="btn icon danger" disabled={saving} onclick={() => deleteCategoryGroup(slug)} title={t('admin.lang.cat_delete_tooltip')}>
+                                        <Trash2 size={16} />
+                                    </button>
+                                {/if}
+                            </div>
                         </td>
                     </tr>
                 {/each}
@@ -296,4 +300,89 @@
     .add-row { background: #fffbeb !important; }
     .fade-in { animation: fadeIn 0.3s ease-out; }
     @keyframes fadeIn { from { opacity: 0; background-color: #fcd34d; } to { opacity: 1; background-color: #fffbeb; } }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .card {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    h2 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .table-container {
+        border-color: var(--adm-border);
+    }
+    th, td {
+        border-bottom-color: var(--adm-border);
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text);
+    }
+    th {
+        background: var(--adm-surface-alt);
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+        border-bottom-color: var(--adm-border);
+    }
+    tbody tr:hover {
+        background: var(--adm-surface-hover);
+    }
+    .slug-cell code {
+        background: var(--adm-surface-alt);
+        color: var(--adm-text);
+        border-color: var(--adm-border);
+        font-size: var(--adm-fs-sm);
+    }
+    .lang-code {
+        background: var(--adm-accent-soft);
+        color: var(--adm-accent);
+        font-size: var(--adm-fs-xs);
+    }
+    input[type="text"] {
+        background: var(--adm-surface);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    input[type="text"]:focus {
+        border-color: var(--adm-accent);
+        box-shadow: 0 0 0 2px var(--adm-accent-soft);
+    }
+    .btn {
+        font-size: var(--adm-fs-sm);
+    }
+    .btn.primary {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+    }
+    .btn.primary:hover {
+        background: var(--adm-accent-hover);
+    }
+    .btn.icon {
+        background: var(--adm-surface-alt);
+        color: var(--adm-text-muted);
+    }
+    .btn.icon:hover {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text);
+    }
+    .btn.icon.primary {
+        background: var(--adm-accent-soft);
+        color: var(--adm-accent);
+    }
+    .btn.icon.primary:hover {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+    }
+    .btn.icon.danger {
+        background: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
+    }
+    .btn.icon.danger:hover {
+        background: rgba(239, 68, 68, 0.2);
+    }
+    .add-row {
+        background: rgba(245, 158, 11, 0.12) !important;
+    }
 </style>

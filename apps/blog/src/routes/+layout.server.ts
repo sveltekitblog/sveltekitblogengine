@@ -498,8 +498,7 @@ export const load: LayoutServerLoad = async ({ locals, request, cookies, platfor
             i18n: {
                 lang: locals.lang,
                 dbDefaultLang: locals.dbDefaultLang,
-                dictionary: blogDictionary,
-                fallbackMsg: locals.langData?.fallback_message
+                dictionary: blogDictionary
             }
         };
     } catch (e) {
@@ -536,8 +535,7 @@ export const load: LayoutServerLoad = async ({ locals, request, cookies, platfor
             i18n: {
                 lang: locals.lang,
                 dbDefaultLang: locals.dbDefaultLang,
-                dictionary: {},
-                fallbackMsg: locals.langData?.fallback_message
+                dictionary: {}
             }
         };
     }

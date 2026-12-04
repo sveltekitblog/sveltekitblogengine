@@ -421,4 +421,94 @@
         border-color: #cbd5e1;
         color: #0f172a;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .card,
+    .table-container {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    h2 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .description {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-text-muted);
+    }
+    .inline-icon {
+        color: var(--adm-accent);
+    }
+    .dictionary-group {
+        border-color: var(--adm-border);
+        background: var(--adm-surface-alt);
+    }
+    .group-header {
+        background: var(--adm-surface-alt);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-h3);
+    }
+    .group-header:hover {
+        background: var(--adm-surface-hover);
+    }
+    .dictionary-group[open] .group-header {
+        border-bottom-color: var(--adm-border);
+    }
+    .badge {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text-muted);
+        font-size: var(--adm-fs-xs);
+    }
+    th {
+        background: var(--adm-surface-alt);
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+        border-bottom-color: var(--adm-border);
+        border-right-color: var(--adm-border);
+    }
+    .lang-name {
+        color: var(--adm-text-subtle);
+    }
+    td {
+        border-bottom-color: var(--adm-border);
+        border-right-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    tr:hover td {
+        background: var(--adm-surface-hover);
+    }
+    .dict-input {
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+    }
+    .dict-input:hover {
+        background: var(--adm-surface-alt);
+    }
+    .dict-input:focus {
+        background: var(--adm-surface);
+        border-color: var(--adm-accent);
+        box-shadow: 0 0 0 2px var(--adm-accent-soft);
+    }
+    .btn {
+        font-size: var(--adm-fs-sm);
+    }
+    .btn.primary {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+    }
+    .btn.primary:hover:not(:disabled) {
+        background: var(--adm-accent-hover);
+    }
+    .btn.outline {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-xs);
+    }
+    .btn.outline:hover {
+        background: var(--adm-surface-hover);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+    }
 </style>

@@ -10151,4 +10151,154 @@ header.blog-header.scrolled .header-inner {
         border-radius: 6px;
         transition: all 0.2s;
     }
+
+    /* === SKBE Admin 3-Theme Unification (Paper / Warm Svelte / Graphite) === */
+    .editor-container {
+        background: var(--adm-bg, #FAF9F6);
+        color: var(--adm-text, #18181B);
+    }
+    .editor-header {
+        background: var(--adm-card, #FFFFFF);
+        border-bottom-color: var(--adm-border, #E7E5DE);
+        color: var(--adm-text, #18181B);
+    }
+    .sidebar {
+        background: var(--adm-card, #FFFFFF);
+        border-right-color: var(--adm-border, #E7E5DE);
+        color: var(--adm-text, #18181B);
+    }
+    .sidebar-nav {
+        background: var(--adm-card-subtle, #F7F6F2);
+        border-bottom-color: var(--adm-border, #E7E5DE);
+    }
+    .sidebar-nav button {
+        color: var(--adm-muted, #71717A);
+    }
+    .sidebar-nav button:hover {
+        background: var(--adm-sidebar-hover, #EAE7DF);
+        color: var(--adm-text, #18181B);
+    }
+    .sidebar-nav button.active {
+        background: var(--adm-accent-soft, #F1EFEA);
+        color: var(--adm-accent-text, #18181B);
+    }
+    .config-section h3,
+    .w-name,
+    .section-label,
+    .form-group label {
+        color: var(--adm-text, #18181B);
+    }
+    .hint,
+    .w-type,
+    .form-group-mini label,
+    .width-input-container label,
+    .color-picker-group label,
+    .db-status-bar {
+        color: var(--adm-muted, #71717A);
+    }
+    .bg-settings,
+    .master-widget-item,
+    .db-status-bar,
+    .modal-footer,
+    .device-toggles,
+    .help-box {
+        background: var(--adm-card-subtle, #F7F6F2);
+        border-color: var(--adm-border, #E7E5DE);
+    }
+    .gradient-builder,
+    .widget-item,
+    .section-backup-item,
+    .settings-form,
+    .modal-content,
+    .icon-btn,
+    .btn-cancel,
+    .btn-cancel-mini,
+    .btn-group button {
+        background: var(--adm-card, #FFFFFF);
+        border-color: var(--adm-border, #E7E5DE);
+        color: var(--adm-text, #18181B);
+    }
+    .device-toggles button {
+        color: var(--adm-muted, #71717A);
+    }
+    .device-toggles button.active {
+        background: var(--adm-card, #FFFFFF);
+        color: var(--adm-accent-text, #18181B);
+    }
+    .btn-save,
+    .btn-primary,
+    .btn-save-mini {
+        background: var(--adm-accent, #18181B);
+        color: var(--adm-accent-fg, #FFFFFF);
+    }
+    .btn-save:hover:not(:disabled),
+    .btn-primary:hover {
+        filter: brightness(0.92);
+        background: var(--adm-accent, #18181B);
+    }
+    .btn-secondary,
+    .btn-draft,
+    .btn-mini,
+    .step-btn,
+    .add-to-cols button {
+        background: var(--adm-card-subtle, #F7F6F2);
+        color: var(--adm-text, #18181B);
+        border-color: var(--adm-border, #E7E5DE);
+    }
+    .btn-secondary:hover:not(:disabled),
+    .btn-draft:hover:not(:disabled),
+    .btn-mini:hover,
+    .step-btn:hover,
+    .icon-btn:hover,
+    .btn-group button:hover {
+        background: var(--adm-sidebar-hover, #EAE7DF);
+        color: var(--adm-text, #18181B);
+    }
+    .css-editor,
+    .custom-title-input,
+    .form-group input,
+    .width-input input,
+    .width-controls input,
+    .widget-form select,
+    .widget-form textarea,
+    .widget-edit-form input {
+        background: var(--adm-input-bg, #FFFFFF);
+        border-color: var(--adm-input-border, #D6D3CD);
+        color: var(--adm-text, #18181B);
+    }
+    .help-box p {
+        color: var(--adm-accent-text, #18181B);
+    }
+
+    /* === SKBE Admin Unified Font Scale === */
+    .config-section h3 {
+        font-size: var(--adm-fs-h3, 0.88rem);
+    }
+    .form-group label,
+    .w-name,
+    .section-label {
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .width-input-container label,
+    .btn-save,
+    .btn-draft,
+    .btn-primary,
+    .btn-cancel,
+    .btn-secondary,
+    .btn-mini,
+    .form-group input,
+    .width-controls input,
+    .widget-form select,
+    .widget-form textarea,
+    .widget-edit-form input {
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    .hint,
+    .w-type,
+    .form-group-mini label,
+    .color-picker-group label,
+    .db-status-bar,
+    .add-to-cols button {
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
 </style>

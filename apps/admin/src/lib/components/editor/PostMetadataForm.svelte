@@ -335,4 +335,45 @@
         font-size: 0.75rem;
         color: #6b7280;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .form-section {
+        background: var(--adm-surface);
+        border: 1px solid var(--adm-border);
+        color: var(--adm-text);
+    }
+    label {
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+    }
+    input[type="text"],
+    textarea {
+        background: var(--adm-surface);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    select {
+        background-color: var(--adm-surface) !important;
+        border-color: var(--adm-border-strong) !important;
+        color: var(--adm-text) !important;
+        font-size: var(--adm-fs-body) !important;
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+        border-color: var(--adm-accent) !important;
+        box-shadow: 0 0 0 3px var(--adm-accent-soft);
+    }
+    .help-text {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+    }
+    .form-section > .form-group:last-child {
+        background-color: var(--adm-surface-alt) !important;
+        border-color: var(--adm-border) !important;
+    }
+    :global(.admin-layout[data-admin-theme="graphite"]) .form-section > .form-group:last-child label {
+        color: var(--adm-text) !important;
+    }
 </style>

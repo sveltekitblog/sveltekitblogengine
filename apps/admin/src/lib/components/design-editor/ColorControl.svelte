@@ -249,14 +249,14 @@
         align-items: center;
     }
     .control-label {
-        font-size: 0.85rem;
+        font-size: var(--adm-fs-sm, 0.78rem);
         font-weight: 500;
-        color: #64748b;
+        color: var(--adm-muted, #64748b);
     }
     .mode-selector {
         display: flex;
-        background: #f1f5f9;
-        border: 1px solid #e2e8f0;
+        background: var(--adm-card-subtle, #f1f5f9);
+        border: 1px solid var(--adm-border, #e2e8f0);
         border-radius: 6px;
         padding: 2px;
         gap: 2px;
@@ -265,20 +265,20 @@
         background: none;
         border: none;
         border-radius: 4px;
-        font-size: 0.7rem;
+        font-size: var(--adm-fs-xs, 0.72rem);
         font-weight: 600;
-        color: #64748b;
+        color: var(--adm-muted, #64748b);
         cursor: pointer;
         padding: 2px 8px;
         transition: all 0.15s ease;
         line-height: 1.2;
     }
     .mode-btn:hover {
-        color: #334155;
+        color: var(--adm-text, #18181b);
     }
     .mode-btn.active {
-        background: #ffffff;
-        color: #0f172a;
+        background: var(--adm-card, #ffffff);
+        color: var(--adm-text, #0f172a);
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
     .color-presets {
@@ -306,7 +306,7 @@
         flex: 0 0 40px;
         height: 38px;
         padding: 0;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--adm-border, #e2e8f0);
         border-radius: 4px;
         cursor: pointer;
         box-sizing: border-box;
@@ -314,7 +314,7 @@
     .oklch-preview {
         flex: 0 0 40px;
         height: 38px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--adm-border, #e2e8f0);
         border-radius: 4px;
         box-sizing: border-box;
     }
@@ -322,16 +322,17 @@
         flex: 1;
         height: 38px;
         padding: 0 0.75rem;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--adm-input-border, #e2e8f0);
+        background: var(--adm-input-bg, #ffffff);
+        color: var(--adm-text, #18181b);
         border-radius: 4px;
-        font-size: 0.9rem;
+        font-size: var(--adm-fs-sm, 0.78rem);
         font-family: monospace;
         min-width: 0;
         box-sizing: border-box;
     }
     .advanced-toggle {
         background: none;
-        border: none;
         height: 38px;
         width: 38px;
         padding: 0.5rem;
@@ -339,36 +340,39 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--adm-border, #e2e8f0);
+        color: var(--adm-muted, #64748b);
         border-radius: 4px;
         transition: all 0.2s;
         box-sizing: border-box;
     }
     .advanced-toggle:hover {
-        background: #f1f5f9;
-        border-color: #cbd5e1;
+        background: var(--adm-sidebar-hover, #f1f5f9);
+        border-color: var(--adm-input-border, #cbd5e1);
+        color: var(--adm-text, #18181b);
     }
     .oklch-sliders {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
         padding: 0.5rem;
-        background: #f8fafc;
+        background: var(--adm-card-subtle, #f8fafc);
+        border: 1px solid var(--adm-border, #e2e8f0);
         border-radius: 4px;
     }
     .slider-group {
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        font-size: 0.75rem;
+        font-size: var(--adm-fs-xs, 0.72rem);
     }
     .slider-group label {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         width: 100%;
-        font-size: 0.75rem;
-        color: #64748b;
+        font-size: var(--adm-fs-xs, 0.72rem);
+        color: var(--adm-muted, #64748b);
     }
     .slider-group label span {
         width: 50px;

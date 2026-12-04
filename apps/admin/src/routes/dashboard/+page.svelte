@@ -2883,4 +2883,113 @@
         padding-top: 0.35rem;
         border-top: 1px dashed var(--dash-card-border, rgba(255, 255, 255, 0.08));
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification (PC Only, .mobile-viewer Isolated) === */
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .dashboard-container {
+        padding: 0.5rem 0;
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .page-header h1 {
+        font-size: var(--adm-fs-h1, 1.35rem);
+        color: var(--adm-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .subtitle {
+        font-size: var(--adm-fs-sm, 0.78rem);
+        color: var(--adm-muted, #71717a);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .section-header h2,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .chart-title,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .detail-title {
+        font-size: var(--adm-fs-h2, 1rem);
+        color: var(--adm-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .count-badge {
+        background: var(--adm-accent-soft, #f1efea);
+        color: var(--adm-accent-text, #18181b);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .btn-text,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .post-link {
+        color: var(--adm-accent-text, #18181b);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .list-container,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .table-responsive,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .chart-card,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .detail-card,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .summary-card {
+        background: var(--adm-card, #ffffff);
+        border-color: var(--adm-border, #e7e5de);
+        border-radius: var(--adm-radius, 8px);
+        box-shadow: var(--adm-shadow, none);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card.primary {
+        background: var(--adm-card, #ffffff);
+        border-color: var(--adm-accent, #18181b);
+        color: var(--adm-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card.primary .stat-value {
+        color: var(--adm-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card.primary .stat-label,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card.primary .stat-sub {
+        color: var(--adm-muted, #71717a);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-icon,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-icon.highlight,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-card.primary .stat-icon {
+        background: var(--adm-accent-soft, #f1efea);
+        color: var(--adm-accent-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-value,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .author {
+        color: var(--adm-text, #18181b);
+        font-variant-numeric: tabular-nums;
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-label,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .stat-sub,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .date,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .entry-target,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .period-badge {
+        color: var(--adm-muted, #71717a);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .entry-content {
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .entry-item {
+        border-bottom-color: var(--adm-border, #e7e5de);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) th,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .detail-table th {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+        border-bottom-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) td,
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .detail-table td {
+        color: var(--adm-text, #18181b);
+        border-bottom-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .period-toggle-group {
+        background: var(--adm-card-subtle, #f7f6f2);
+        border-color: var(--adm-border, #e7e5de);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .period-toggle-btn {
+        color: var(--adm-muted, #71717a);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .period-toggle-btn.active {
+        background: var(--adm-card, #ffffff);
+        color: var(--adm-accent-text, #18181b);
+    }
+    :global(.admin-layout[data-admin-theme]:not(.mobile-viewer)) .period-date-select {
+        background: var(--adm-input-bg, #ffffff);
+        border-color: var(--adm-input-border, #d6d3cd);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
 </style>

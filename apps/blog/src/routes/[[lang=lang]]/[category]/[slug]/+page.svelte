@@ -315,14 +315,11 @@
                 ></line></svg
             >
             <p>
-                {data.langData?.fallback_message ||
-                    $t("blog.mismatch.warning", {
-                        default:
-                            "글이 현재 선택하신 언어로 아직 작성되지 않아, 기본 언어({lang}) 글로 대체되어 표시 중입니다.",
-                    }).replace(
-                        "{lang}",
-                        (data.dbDefaultLang || "ko").toUpperCase(),
-                    )}
+                {$t("blog.mismatch.warning", {
+                    lang: (data.dbDefaultLang || "ko").toUpperCase(),
+                    default:
+                        "글이 현재 선택하신 언어로 아직 작성되지 않아, 기본 언어({lang}) 글로 대체되어 표시 중입니다.",
+                })}
             </p>
         </div>
     {/if}

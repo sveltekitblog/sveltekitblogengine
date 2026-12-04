@@ -883,4 +883,91 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
     .btn-primary:hover {
         background: #059669;
     }
+
+    /* === SKBE Admin 3-Theme & Typography Unification (ProseMirror / preview-mode isolated) === */
+    .btn-secondary {
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        border-color: var(--adm-border);
+        font-size: var(--adm-fs-sm);
+    }
+    .btn-secondary:hover {
+        background: var(--adm-surface-hover);
+        border-color: var(--adm-border-strong);
+    }
+    .lang-tab-btn {
+        border-color: var(--adm-border);
+        background: var(--adm-surface-alt);
+        color: var(--adm-text-muted);
+        font-size: var(--adm-fs-sm);
+    }
+    .lang-tab-btn:hover {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text);
+    }
+    .lang-tab-btn.active {
+        background: var(--adm-accent-soft);
+        border-color: var(--adm-accent);
+        color: var(--adm-accent);
+    }
+    .mode-tabs button {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border);
+        color: var(--adm-text-muted);
+        font-size: var(--adm-fs-sm);
+    }
+    .mode-tabs button.active {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        border-bottom-color: var(--adm-surface);
+        color: var(--adm-text);
+    }
+    .editor-container {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+    }
+    .html-editor {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+    }
+    .char-counter {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+        background: var(--adm-surface-alt);
+        border-top-color: var(--adm-border);
+    }
+    .schedule-picker-bar {
+        background: var(--adm-accent-soft);
+        border-color: var(--adm-accent);
+    }
+    .schedule-label {
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .schedule-input {
+        background: var(--adm-surface);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .schedule-tz-hint {
+        color: var(--adm-text-muted);
+        font-size: var(--adm-fs-xs);
+    }
+    .form-actions {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .btn-primary {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+        font-size: var(--adm-fs-body);
+    }
+    .btn-primary:hover {
+        background: var(--adm-accent-hover);
+    }
 </style>

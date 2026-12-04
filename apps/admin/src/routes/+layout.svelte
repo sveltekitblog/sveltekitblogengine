@@ -18,8 +18,23 @@
 <script lang="ts">
     import { page, navigating } from "$app/stores";
     import { t, adminLang } from "$lib/i18n.svelte";
+    import { adminTheme, sidebarState, ADMIN_THEMES } from "$lib/adminTheme.svelte";
     import { FULL_VERSION } from "@blog/shared";
-    import { Sun, Moon } from "lucide-svelte";
+    import {
+        Sun,
+        Moon,
+        LayoutDashboard,
+        FileText,
+        MessageSquare,
+        Users,
+        PenTool,
+        Image,
+        Database,
+        Settings,
+        Globe,
+        PanelLeftClose,
+        PanelLeftOpen,
+    } from "lucide-svelte";
     import { onMount } from "svelte";
     import "../app.css";
     
@@ -30,6 +45,11 @@
         $page.url.pathname.startsWith("/dashboard/login")
     );
     const isDashboardOnly = $derived(data?.isDashboardOnly || false);
+    const isDesignEditor = $derived($page.url.pathname.startsWith("/design-editor"));
+
+    $effect(() => {
+        sidebarState.syncRoute($page.url.pathname);
+    });
 
     let mobileTheme = $state<'dark' | 'light'>('dark');
 
@@ -50,7 +70,13 @@
     }
 </script>
 
-<div class="admin-layout" class:mobile-viewer={isDashboardOnly} data-theme={isDashboardOnly ? mobileTheme : undefined}>
+<div
+    class="admin-layout"
+    class:mobile-viewer={isDashboardOnly}
+    class:design-editor-mode={isDesignEditor && !isDashboardOnly}
+    data-theme={isDashboardOnly ? mobileTheme : undefined}
+    data-admin-theme={!isDashboardOnly ? adminTheme.value : undefined}
+>
     {#if $navigating}
         <div class="global-loader">
             <div class="spinner"></div>
@@ -94,83 +120,135 @@
 
     <!-- PC 최고 관리자 사이드바 (모바일 뷰어이거나 로그인 페이지일 때는 숨김) -->
     {#if !isLoginPage && !isDashboardOnly}
-        <nav class="sidebar">
-            <div class="logo">
-                Admin
-                <select bind:value={adminLang.value} class="admin-lang-select">
-                    <option value="ko">한국어</option>
-                    <option value="en">English</option>
-                    <option value="ja">日本語</option>
-                </select>
+        <nav class="sidebar" class:collapsed={sidebarState.collapsed} aria-label="Admin Navigation">
+            <div class="sidebar-header">
+                <div class="brand-group">
+                    <span class="brand-mark">S</span>
+                    {#if !sidebarState.collapsed}
+                        <span class="brand-title">SKBE Admin</span>
+                    {/if}
+                </div>
+                <button
+                    type="button"
+                    class="sidebar-toggle"
+                    onclick={() => sidebarState.toggle($page.url.pathname)}
+                    title={sidebarState.collapsed
+                        ? t('admin.sidebar.expand', { default: '사이드바 펼치기' })
+                        : t('admin.sidebar.collapse', { default: '사이드바 접기' })}
+                    aria-label="Toggle sidebar"
+                >
+                    {#if sidebarState.collapsed}
+                        <PanelLeftOpen size={16} strokeWidth={1.7} />
+                    {:else}
+                        <PanelLeftClose size={16} strokeWidth={1.7} />
+                    {/if}
+                </button>
             </div>
-            <ul>
-                <li>
-                    <a href="/dashboard" class:active={$page.url.pathname === "/dashboard"}
-                        >{t('admin.left.menu.dashboard')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/interactions"
-                        class:active={$page.url.pathname.startsWith("/interactions")}
-                        >{t('admin.left.menu.interactions')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/users"
-                        class:active={$page.url.pathname.startsWith("/users")}
-                        >{t('admin.left.menu.users')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/posts"
-                        class:active={$page.url.pathname.startsWith("/posts")}
-                        >{t('admin.left.menu.posts')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/design-editor"
-                        class:active={$page.url.pathname.startsWith("/design-editor")}
-                        >{t('admin.left.menu.theme_editor')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/media"
-                        class:active={$page.url.pathname.startsWith("/media")}
-                        >{t('admin.left.menu.media')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/backup"
-                        class:active={$page.url.pathname.startsWith("/backup")}
-                        >{t('admin.left.menu.backup')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/settings"
-                        class:active={$page.url.pathname === "/settings"}
-                        >{t('admin.left.menu.settings')}</a
-                    >
-                </li>
-                <li>
-                    <a
-                        href="/settings/languages"
-                        class:active={$page.url.pathname.startsWith("/settings/languages")}
-                        >{t('admin.left.menu.languages')}</a
-                    >
-                </li>
-            </ul>
-            <div class="sidebar-footer" style="padding: 0.75rem 1rem; font-size: 0.75rem; color: #94a3b8; border-top: 1px solid #1e293b; margin-top: auto; font-family: monospace;">
-                <span>{FULL_VERSION}</span>
+
+            <div class="sidebar-nav-scroll">
+                <div class="nav-group">
+                    {#if !sidebarState.collapsed}
+                        <div class="nav-group-label">{t('admin.sidebar.group.operations', { default: '운영' })}</div>
+                    {/if}
+                    <ul>
+                        <li>
+                            <a href="/dashboard" class:active={$page.url.pathname === "/dashboard"} title={t('admin.left.menu.dashboard')}>
+                                <LayoutDashboard size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.dashboard')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/posts" class:active={$page.url.pathname.startsWith("/posts")} title={t('admin.left.menu.posts')}>
+                                <FileText size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.posts')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/interactions" class:active={$page.url.pathname.startsWith("/interactions")} title={t('admin.left.menu.interactions')}>
+                                <MessageSquare size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.interactions')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/users" class:active={$page.url.pathname.startsWith("/users")} title={t('admin.left.menu.users')}>
+                                <Users size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.users')}</span>{/if}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-group">
+                    {#if !sidebarState.collapsed}
+                        <div class="nav-group-label">{t('admin.sidebar.group.studio', { default: '스튜디오' })}</div>
+                    {/if}
+                    <ul>
+                        <li>
+                            <a href="/design-editor" class:active={$page.url.pathname.startsWith("/design-editor")} title={t('admin.left.menu.theme_editor')}>
+                                <PenTool size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.theme_editor')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/media" class:active={$page.url.pathname.startsWith("/media")} title={t('admin.left.menu.media')}>
+                                <Image size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.media')}</span>{/if}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-group">
+                    {#if !sidebarState.collapsed}
+                        <div class="nav-group-label">{t('admin.sidebar.group.system', { default: '시스템' })}</div>
+                    {/if}
+                    <ul>
+                        <li>
+                            <a href="/backup" class:active={$page.url.pathname.startsWith("/backup")} title={t('admin.left.menu.backup')}>
+                                <Database size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.backup')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/settings" class:active={$page.url.pathname === "/settings"} title={t('admin.left.menu.settings')}>
+                                <Settings size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.settings')}</span>{/if}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/settings/languages" class:active={$page.url.pathname.startsWith("/settings/languages")} title={t('admin.left.menu.languages')}>
+                                <Globe size={16} strokeWidth={1.65} class="nav-icon" />
+                                {#if !sidebarState.collapsed}<span class="nav-label">{t('admin.left.menu.languages')}</span>{/if}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
             </div>
-            <div class="user">
-                <!-- User info here -->
+
+            <div class="sidebar-footer">
+                {#if !sidebarState.collapsed}
+                    <div class="footer-row">
+                        <span class="version-text">{FULL_VERSION}</span>
+                        <select bind:value={adminLang.value} class="admin-lang-select" aria-label="Admin language">
+                            <option value="ko">한국어</option>
+                            <option value="en">English</option>
+                            <option value="ja">日本語</option>
+                        </select>
+                    </div>
+                {/if}
+                <div class="theme-dots" class:vertical={sidebarState.collapsed} role="group" aria-label="Admin theme">
+                    {#each ADMIN_THEMES as themeOpt}
+                        <button
+                            type="button"
+                            class="theme-dot"
+                            class:selected={adminTheme.value === themeOpt.id}
+                            style="background: {themeOpt.dotBg}; border-color: {themeOpt.dotBorder};"
+                            onclick={() => (adminTheme.value = themeOpt.id)}
+                            title={themeOpt.name}
+                            aria-label={themeOpt.name}
+                        ></button>
+                    {/each}
+                </div>
             </div>
         </nav>
     {/if}
@@ -216,47 +294,222 @@
     .admin-layout {
         display: flex;
         min-height: 100vh;
-        background-color: #f9fafb;
+        background-color: var(--adm-bg, #FAF9F6);
+        color: var(--adm-text, #18181B);
+        transition: background-color 180ms ease, color 180ms ease;
     }
     .sidebar {
-        width: 250px;
-        background: white;
-        border-right: 1px solid #e5e7eb;
-        padding: 1.5rem;
+        width: 224px;
+        flex-shrink: 0;
+        background: var(--adm-sidebar-bg, #F3F1EC);
+        border-right: 1px solid var(--adm-sidebar-border, #E5E2DA);
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease, border-color 180ms ease;
+        user-select: none;
     }
-    .logo {
-        font-size: 1.5rem;
-        font-weight: bold;
-        margin-bottom: 2rem;
-        color: #111827;
+    .sidebar.collapsed {
+        width: 60px;
+    }
+    .sidebar-header {
+        height: 54px;
+        padding: 0 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--adm-sidebar-border, #E5E2DA);
+        flex-shrink: 0;
+    }
+    .sidebar.collapsed .sidebar-header {
+        padding: 0 0.5rem;
+        justify-content: center;
+        flex-direction: column;
+        height: auto;
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+        gap: 0.45rem;
+    }
+    .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-width: 0;
+    }
+    .brand-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--adm-accent, #18181B);
+        color: var(--adm-accent-fg, #FFFFFF);
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        letter-spacing: -0.02em;
+    }
+    .brand-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--adm-sidebar-text-active, #18181B);
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sidebar-toggle {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--adm-sidebar-text, #57534E);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 140ms ease, color 140ms ease;
+    }
+    .sidebar-toggle:hover {
+        background: var(--adm-sidebar-hover, #EAE7DF);
+        color: var(--adm-sidebar-text-active, #18181B);
+    }
+    .sidebar-nav-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.75rem 0.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .nav-group-label {
+        font-size: 0.68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--adm-sidebar-text, #57534E);
+        opacity: 0.72;
+        padding: 0 0.6rem 0.35rem;
     }
     ul {
         list-style: none;
         padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
     }
     li {
-        margin-bottom: 0.5rem;
+        margin: 0;
     }
-    a {
-        display: block;
-        padding: 0.75rem 1rem;
-        border-radius: 0.5rem;
-        color: #4b5563;
+    .sidebar a {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.5rem 0.65rem;
+        border-radius: var(--adm-radius, 8px);
+        border: 1px solid transparent;
+        color: var(--adm-sidebar-text, #57534E);
+        font-size: 0.82rem;
+        font-weight: 500;
         text-decoration: none;
-        transition: all 0.2s;
+        transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+        white-space: nowrap;
     }
-    a:hover {
-        background: #f3f4f6;
-        color: #111827;
+    .sidebar.collapsed a {
+        justify-content: center;
+        padding: 0.55rem 0;
     }
-    a.active {
-        background: #111827;
-        color: white;
+    .sidebar a:hover {
+        background: var(--adm-sidebar-hover, #EAE7DF);
+        color: var(--adm-sidebar-text-active, #18181B);
+    }
+    .sidebar a.active {
+        background: var(--adm-sidebar-active-bg, #FFFFFF);
+        color: var(--adm-sidebar-text-active, #18181B);
+        border-color: var(--adm-sidebar-active-border, #DFDCD2);
+        font-weight: 600;
+    }
+    .sidebar :global(.nav-icon) {
+        flex-shrink: 0;
+    }
+    .nav-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sidebar-footer {
+        padding: 0.7rem 0.75rem;
+        border-top: 1px solid var(--adm-sidebar-border, #E5E2DA);
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        flex-shrink: 0;
+    }
+    .sidebar.collapsed .sidebar-footer {
+        padding: 0.65rem 0.35rem;
+        align-items: center;
+    }
+    .footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }
+    .version-text {
+        font-size: 0.7rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        color: var(--adm-sidebar-text, #57534E);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .admin-lang-select {
+        font-size: 0.72rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 5px;
+        border: 1px solid var(--adm-sidebar-border, #E5E2DA);
+        background: var(--adm-card, #FFFFFF);
+        color: var(--adm-sidebar-text-active, #18181B);
+        cursor: pointer;
+    }
+    .theme-dots {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .theme-dots.vertical {
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+    .theme-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        border: 1.5px solid;
+        cursor: pointer;
+        padding: 0;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .theme-dot:hover {
+        transform: scale(1.12);
+    }
+    .theme-dot.selected {
+        box-shadow: 0 0 0 2px var(--adm-sidebar-bg, #F3F1EC), 0 0 0 3.5px var(--adm-accent, #18181B);
     }
     .content {
         flex: 1;
-        padding: 2rem;
+        min-width: 0;
+        padding: 1.75rem 2rem;
         overflow-y: auto;
+    }
+    .admin-layout.design-editor-mode .content {
+        padding: 0.75rem 1rem;
     }
 
     .admin-layout.mobile-viewer {

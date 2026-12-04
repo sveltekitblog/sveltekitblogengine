@@ -26,11 +26,9 @@ export const t = derived(page, ($page) => {
     
     // URL 기반 다국어 지원: $page.params.lang을 우선으로 하고, 없을 경우 i18nData.lang 적용
     const activeLang = $page.params.lang || i18nData.lang || dbDefaultLang;
-    
-    const fallbackMsg = i18nData.fallbackMsg || $page.data.langData?.fallback_message;
 
     return (key: TranslationKey | string, vars?: Record<string, string>) => {
-        const translate = createTranslator(activeLang, dbDefaultLang, dictionary, fallbackMsg);
+        const translate = createTranslator(activeLang, dbDefaultLang, dictionary);
         return translate(key, vars);
     };
 });

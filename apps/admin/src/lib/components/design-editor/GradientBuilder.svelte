@@ -116,9 +116,9 @@
         flex-direction: column;
         gap: 0.75rem;
         padding: 0.75rem;
-        background: #f8fafc;
-        border-radius: 0.5rem;
-        border: 1px solid #e2e8f0;
+        background: var(--adm-card-subtle, #f8fafc);
+        border-radius: var(--adm-radius, 8px);
+        border: 1px solid var(--adm-border, #e2e8f0);
         box-sizing: border-box;
         width: 100%;
         min-width: 0;
@@ -136,8 +136,8 @@
         align-items: flex-start;
         gap: 0.5rem;
         padding: 0.5rem;
-        background: white;
-        border: 1px solid #e2e8f0;
+        background: var(--adm-card, #ffffff);
+        border: 1px solid var(--adm-border, #e2e8f0);
         border-radius: 0.25rem;
         box-sizing: border-box;
         width: 100%;
@@ -150,7 +150,7 @@
     .btn-icon-mini {
         background: none;
         border: none;
-        color: #94a3b8;
+        color: var(--adm-muted, #94a3b8);
         cursor: pointer;
         padding: 0;
         height: 38px;
@@ -173,22 +173,22 @@
     .btn-add-stop {
         width: 100%;
         padding: 0.5rem;
-        border: 1px dashed #cbd5e1;
-        background: white;
-        color: #64748b;
+        border: 1px dashed var(--adm-input-border, #cbd5e1);
+        background: var(--adm-card, #ffffff);
+        color: var(--adm-muted, #64748b);
         border-radius: 0.25rem;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
         cursor: pointer;
-        font-size: 0.875rem;
+        font-size: var(--adm-fs-sm, 0.78rem);
         transition: all 0.2s;
         box-sizing: border-box;
     }
     .btn-add-stop:hover {
-        border-color: #3b82f6;
-        color: #3b82f6;
+        border-color: var(--adm-accent, #18181b);
+        color: var(--adm-accent-text, #18181b);
     }
     .angle-control {
         display: flex;
@@ -199,8 +199,8 @@
         box-sizing: border-box;
     }
     .angle-control label {
-        font-size: 0.85rem;
-        color: #64748b;
+        font-size: var(--adm-fs-sm, 0.78rem);
+        color: var(--adm-muted, #64748b);
         min-width: 30px;
         flex-shrink: 0;
     }
@@ -221,9 +221,11 @@
     .angle-num {
         width: 50px;
         padding: 0.25rem;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--adm-input-border, #e2e8f0);
+        background: var(--adm-input-bg, #ffffff);
+        color: var(--adm-text, #18181b);
         border-radius: 4px;
-        font-size: 0.9rem;
+        font-size: var(--adm-fs-sm, 0.78rem);
         text-align: center;
         box-sizing: border-box;
         flex-shrink: 0;

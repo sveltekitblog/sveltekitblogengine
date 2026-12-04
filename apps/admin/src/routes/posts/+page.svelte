@@ -124,6 +124,12 @@
         return Array.from(langMap.values());
     });
 
+    // 실제 등록된 포스트 기준 다국어 여부 (2개 이상 언어로 작성된 글이 있을 때만 언어 컬럼 표시)
+    let hasMultiplePostLanguages = $derived.by(() => {
+        const langs = new Set((cachedPosts || []).map((p: any) => p.lang || 'ko'));
+        return langs.size > 1;
+    });
+
     // Counts per language
     let langCounts = $derived.by(() => {
         const counts: Record<string, number> = {
@@ -320,14 +326,13 @@
         // 가장 오래된 글 그룹이 #1이 되도록 그룹 순서 반전
         const orderedGroups = groupIds.reverse();
 
-        // 번호 및 라벨 생성 (기본 언어 구분 없이 무조건 #-언어코드 형식 부여)
+        // 번호 라벨 생성 (#번호)
         orderedGroups.forEach((gid, idx) => {
             const baseNumber = idx + 1;
             const siblingPosts = groupToPostsMap.get(gid) || [];
             
             siblingPosts.forEach(post => {
-                const getLangLabel = (l: string) => l === 'ko' ? 'kr' : l;
-                map.set(post.id, `#${baseNumber}-${getLangLabel(post.lang || 'ko')}`);
+                map.set(post.id, `#${baseNumber}`);
             });
         });
 
@@ -795,18 +800,21 @@
                             aria-label="현재 페이지 전체 선택"
                         />
                     </th>
-                    <th>{t('admin.posts.col.title', { default: '제목 & 슬러그' })}</th>
-                    <th>{t('blog.nav.category', { default: '카테고리' })}</th>
+                    {#if hasMultiplePostLanguages}
+                        <th class="col-lang">{t('admin.posts.col.lang', { default: '언어' })}</th>
+                    {/if}
+                    <th class="col-title">{t('admin.posts.col.title', { default: '제목 & 슬러그' })}</th>
+                    <th class="col-category">{t('blog.nav.category', { default: '카테고리' })}</th>
                     <th class="col-views">{t('admin.posts.col.views', { default: '조회수' })}</th>
-                    <th>{t('admin.posts.col.status', { default: '상태' })}</th>
-                    <th>{t('admin.posts.col.date', { default: '작성일' })}</th>
-                    <th>{t('admin.posts.col.actions', { default: '관리' })}</th>
+                    <th class="col-status">{t('admin.posts.col.status', { default: '상태' })}</th>
+                    <th class="col-date">{t('admin.posts.col.date', { default: '작성일' })}</th>
+                    <th class="col-actions">{t('admin.posts.col.actions', { default: '관리' })}</th>
                 </tr>
             </thead>
             <tbody>
                 {#if paginatedPosts.length === 0}
                     <tr>
-                        <td colspan="7" class="empty-state">
+                        <td colspan={hasMultiplePostLanguages ? 8 : 7} class="empty-state">
                             <div class="empty-lang-box">
                                 <p class="empty-lang-title">
                                     {#if activeFilter === 'page'}
@@ -845,20 +853,24 @@
                                 aria-label="{post.title} 선택"
                             />
                         </td>
-                        <td>
-                            <div class="post-title flex items-center flex-wrap gap-1.5">
-                                {#if postNumberMap.has(post.id)}
-                                    <span class="text-indigo-600 font-bold mr-1">{postNumberMap.get(post.id)}</span>
-                                {/if}
-                                <span class="title-text">{post.title}</span>
+                        {#if hasMultiplePostLanguages}
+                            <td class="col-lang">
                                 <span class="lang-chip">{post.lang === 'ko' ? 'KR' : (post.lang || 'KR').toUpperCase()}</span>
+                            </td>
+                        {/if}
+                        <td class="col-title">
+                            <div class="post-title">
+                                {#if postNumberMap.has(post.id)}
+                                    <span class="post-num text-indigo-600 font-bold">{postNumberMap.get(post.id)}</span>
+                                {/if}
+                                <span class="title-text" title={post.title}>{post.title}</span>
                                 {#if post.type === 'page'}
                                     <span class="badge type-page">Page</span>
                                 {/if}
                             </div>
-                            <div class="post-slug">/{post.slug}</div>
+                            <div class="post-slug" title="/{post.slug}">/{post.slug}</div>
                         </td>
-                        <td>
+                        <td class="col-category">
                             <span class="category-tag"><Tag size={12}/> {post.category_slug || post.category_name || t('admin.posts.category_default', { default: "일반" })}</span>
                         </td>
                         <td class="col-views">
@@ -877,16 +889,18 @@
                                 </div>
                             {/if}
                         </td>
-                        <td class="actions">
-                            <a href="/posts/{post.id}" class="btn-edit" title={t('admin.posts.action_edit', { default: "수정" })}><Edit2 size={16}/></a>
-                            <button
-                                type="button"
-                                class="btn-delete"
-                                onclick={() => showDeleteConfirm(post)}
-                                title={t('admin.posts.action_delete', { default: "삭제" })}
-                            >
-                                <Trash2 size={16}/>
-                            </button>
+                        <td>
+                            <div class="actions">
+                                <a href="/posts/{post.id}" class="btn-edit" title={t('admin.posts.action_edit', { default: "수정" })}><Edit2 size={16}/></a>
+                                <button
+                                    type="button"
+                                    class="btn-delete"
+                                    onclick={() => showDeleteConfirm(post)}
+                                    title={t('admin.posts.action_delete', { default: "삭제" })}
+                                >
+                                    <Trash2 size={16}/>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 {/each}
@@ -1936,5 +1950,187 @@
     .btn-primary-modal:disabled {
         opacity: 0.6;
         cursor: not-allowed;
+    }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .admin-container {
+        padding: 0.5rem 0;
+    }
+    .page-header h1 {
+        font-size: var(--adm-fs-h1, 1.35rem);
+        color: var(--adm-text, #18181b);
+    }
+    .lang-filter-tab,
+    .cat-filter-tab {
+        background: var(--adm-card, #ffffff);
+        color: var(--adm-muted, #71717a);
+        border-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    .lang-filter-tab:hover,
+    .cat-filter-tab:hover {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-text, #18181b);
+        border-color: var(--adm-input-border, #d6d3cd);
+    }
+    .lang-filter-tab.active,
+    .cat-filter-tab.active {
+        background: var(--adm-accent, #18181b);
+        color: var(--adm-accent-fg, #ffffff);
+        border-color: var(--adm-accent, #18181b);
+    }
+    .lang-code-pill,
+    .count-badge,
+    .cat-count-badge,
+    .lang-chip,
+    .category-tag {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+        border-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    .lang-filter-tab.active .lang-code-pill,
+    .lang-filter-tab.active .count-badge,
+    .cat-filter-tab.active .cat-count-badge {
+        background: rgba(255, 255, 255, 0.2);
+        color: var(--adm-accent-fg, #ffffff);
+    }
+    .btn-refresh,
+    .btn-edit {
+        background: var(--adm-card, #ffffff);
+        border-color: var(--adm-border, #e7e5de);
+        color: var(--adm-muted, #71717a);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    .btn-refresh:hover:not(:disabled),
+    .btn-edit:hover {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-text, #18181b);
+        border-color: var(--adm-input-border, #d6d3cd);
+    }
+    .btn-primary,
+    .btn-primary-modal {
+        background: var(--adm-accent, #18181b);
+        color: var(--adm-accent-fg, #ffffff);
+        border-radius: var(--adm-radius, 8px);
+        font-size: var(--adm-fs-sm, 0.78rem);
+    }
+    .btn-primary:hover,
+    .btn-primary-modal:hover:not(:disabled) {
+        background: var(--adm-accent, #18181b);
+        filter: brightness(0.92);
+    }
+    .table-container {
+        background: var(--adm-card, #ffffff);
+        border: 1px solid var(--adm-border, #e7e5de);
+        border-radius: var(--adm-radius, 8px);
+        box-shadow: var(--adm-shadow, none);
+    }
+    th {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+        border-bottom-color: var(--adm-border, #e7e5de);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    td {
+        border-bottom-color: var(--adm-border, #e7e5de);
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    tr:hover td {
+        background: var(--adm-card-subtle, #f7f6f2);
+    }
+    .post-title {
+        color: var(--adm-text, #18181b);
+        font-size: var(--adm-fs-body, 0.84rem);
+    }
+    .post-slug,
+    .icon-value,
+    .empty-state,
+    .empty-lang-title,
+    .mode-toggle-row {
+        color: var(--adm-muted, #71717a);
+        font-size: var(--adm-fs-xs, 0.72rem);
+    }
+    .badge.draft {
+        background: var(--adm-card-subtle, #f7f6f2);
+        color: var(--adm-muted, #71717a);
+    }
+
+    /* === Posts Table Column Widths, Language Column & Single-line Ellipsis === */
+    .table-container {
+        overflow-x: auto;
+    }
+    table {
+        table-layout: fixed;
+        min-width: 960px;
+    }
+    th.col-check,
+    td.col-check {
+        width: 48px;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        text-align: center;
+    }
+    th.col-lang,
+    td.col-lang {
+        width: 68px;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        text-align: center;
+    }
+    th.col-title,
+    td.col-title {
+        width: auto;
+    }
+    th.col-category,
+    td.col-category {
+        width: 155px;
+    }
+    th.col-views,
+    td.col-views {
+        width: 88px;
+        min-width: 88px;
+    }
+    th.col-status {
+        width: 112px;
+    }
+    th.col-date {
+        width: 168px;
+    }
+    th.col-actions {
+        width: 108px;
+    }
+    .post-title {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 0.45rem;
+        min-width: 0;
+    }
+    .post-num {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .title-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .post-title .badge.type-page {
+        flex-shrink: 0;
+        margin-left: 0;
+    }
+    .post-slug {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .category-tag {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 </style>

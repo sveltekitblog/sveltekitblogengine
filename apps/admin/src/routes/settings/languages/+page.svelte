@@ -82,15 +82,6 @@
                         <label>{t("admin.lang.name_label")}</label>
                         <input type="text" name="name" required />
                     </div>
-                    <div class="form-group full-width">
-                        <label>{t("admin.lang.fallback_label")}</label>
-                        <input
-                            type="text"
-                            name="fallback_message"
-                            required
-                            placeholder={t("admin.languages.fallback_message_placeholder", { default: "예: This post has not been translated yet. Displaying the original text." })}
-                        />
-                    </div>
                     <div class="form-group check">
                         <label>
                             <input
@@ -128,60 +119,43 @@
                 >
                     <input type="hidden" name="action" value="update" />
                     <input type="hidden" name="code" value={lang.code} />
-                    <div class="lang-info">
-                        <div
-                            class="lang-code font-mono text-xl text-center w-full"
-                        >
-                            {lang.code}
+                    <div class="lang-card-top">
+                        <div class="lang-info">
+                            <span class="lang-code font-mono">{lang.code}</span>
+                            {#if lang.is_default}
+                                <span class="badge">{t("admin.lang.default_badge")}</span>
+                            {/if}
                         </div>
-                        {#if lang.is_default}<div class="badge-wrapper">
-                                <span class="badge"
-                                    >{t("admin.lang.default_badge")}</span
-                                >
-                            </div>{/if}
+                        <div class="lang-actions">
+                            <button
+                                type="submit"
+                                class="btn icon"
+                                title={t("admin.lang.save_title")}
+                                ><Save size={16} /></button
+                            >
+                        </div>
                     </div>
                     <div class="lang-fields">
-                        <div class="field">
-                            <label>{t("admin.lang.field_name")}</label>
-                            <input
-                                type="text"
-                                name="name"
-                                bind:value={lang.name}
-                                required
-                            />
-                        </div>
-                        <div class="field expand">
-                            <label>{t("admin.lang.field_fallback")}</label>
-                            <input
-                                type="text"
-                                name="fallback_message"
-                                bind:value={lang.fallback_message}
-                                required
-                                title="Fallback Message"
-                            />
-                        </div>
-                        <div class="field center-chk">
-                            <label>{t("admin.lang.field_default")}</label>
+                        <input
+                            type="text"
+                            name="name"
+                            bind:value={lang.name}
+                            aria-label={t("admin.lang.name_label")}
+                            required
+                        />
+                        <label class="default-check" title={t("admin.lang.field_default")}>
                             <input
                                 type="checkbox"
                                 name="is_default"
                                 value="true"
                                 checked={lang.is_default === 1}
                                 disabled={lang.is_default === 1}
-                                title={t("admin.lang.field_default")}
                             />
-                        </div>
-                    </div>
-                    <div class="lang-actions">
-                        <button
-                            type="submit"
-                            class="btn icon"
-                            title={t("admin.lang.save_title")}
-                            ><Save size={18} /></button
-                        >
+                            <span>{t("admin.lang.default_badge")}</span>
+                        </label>
                     </div>
                 </form>
-                <form method="POST" action="?/save" use:enhance>
+                <form method="POST" action="?/save" use:enhance class="delete-form">
                     <input type="hidden" name="action" value="delete" />
                     <input type="hidden" name="code" value={lang.code} />
                     <button
@@ -194,7 +168,7 @@
                                 e.preventDefault();
                         }}
                     >
-                        <Trash2 size={18} />
+                        <Trash2 size={16} />
                     </button>
                 </form>
             </div>
@@ -207,6 +181,10 @@
             </div>
         {/if}
     </div>
+    <p class="fallback-dict-notice">
+        <AlertCircle size={14} />
+        <span>{t("admin.lang.fallback_dict_notice", { default: "미번역 안내 문구는 하단 UI 텍스트 사전(blog.mismatch.warning)에서 통합 관리됩니다." })}</span>
+    </p>
 </div>
 
 <Categoryi18nManager {languages} {categories} />
@@ -271,9 +249,6 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1rem;
-    }
-    .full-width {
-        grid-column: 1 / -1;
     }
     .form-group label {
         display: block;
@@ -342,9 +317,6 @@
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
-    .badge-wrapper {
-        text-align: center;
-    }
     .badge {
         background: #3b82f6;
         color: white;
@@ -360,26 +332,6 @@
         gap: 1rem;
         flex: 1;
         align-items: flex-end;
-    }
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
-    .field label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: #64748b;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
-    }
-    .field.expand {
-        flex: 1;
-    }
-    .field.center-chk {
-        align-items: center;
-        justify-content: center;
-        padding-bottom: 0.6rem;
     }
     .lang-fields input[type="text"] {
         padding: 0.6rem;
@@ -500,5 +452,193 @@
     }
     .btn.warning:active {
         transform: translateY(0);
+    }
+
+    /* === SKBE Admin 3-Theme & Typography Unification === */
+    .header h1 {
+        font-size: var(--adm-fs-h1);
+        color: var(--adm-text);
+    }
+    .header p {
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text-muted);
+    }
+    .card,
+    .lang-item {
+        background: var(--adm-surface);
+        border-color: var(--adm-border);
+        color: var(--adm-text);
+    }
+    .lang-item:hover {
+        border-color: var(--adm-border-strong);
+    }
+    h2 {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    h3 {
+        font-size: var(--adm-fs-h3);
+        color: var(--adm-text);
+    }
+    .edit-box {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border-strong);
+    }
+    .form-group label {
+        font-size: var(--adm-fs-sm);
+        color: var(--adm-text);
+    }
+    .form-group input[type="text"],
+    .lang-fields input[type="text"] {
+        background: var(--adm-surface-alt);
+        border-color: var(--adm-border-strong);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-body);
+    }
+    .form-group input[type="text"]:focus,
+    .lang-fields input[type="text"]:focus {
+        background: var(--adm-surface);
+        border-color: var(--adm-accent);
+        outline-color: var(--adm-accent);
+        box-shadow: 0 0 0 2px var(--adm-accent-soft);
+    }
+    .lang-fields input[type="text"]:disabled {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text-subtle);
+    }
+    .lang-info {
+        border-right-color: var(--adm-border);
+    }
+    .lang-code {
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .badge {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+        font-size: var(--adm-fs-xs);
+    }
+    .btn {
+        font-size: var(--adm-fs-sm);
+    }
+    .btn.primary {
+        background: var(--adm-accent);
+        color: var(--adm-accent-fg);
+    }
+    .btn.primary:hover {
+        background: var(--adm-accent-hover);
+    }
+    .btn.text {
+        color: var(--adm-text-muted);
+    }
+    .btn.text:hover,
+    .btn.icon:hover {
+        background: var(--adm-surface-hover);
+        color: var(--adm-text);
+    }
+    .btn.icon {
+        background: var(--adm-surface-alt);
+        color: var(--adm-text-muted);
+    }
+    .btn.icon.danger {
+        background: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
+    }
+    .btn.icon.danger:hover:not(:disabled) {
+        background: rgba(239, 68, 68, 0.2);
+    }
+
+    /* === Compact 2-Row Language Card Grid & Fallback Notice === */
+    .lang-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 0.75rem;
+    }
+    .lang-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: 0.85rem 0.95rem;
+        gap: 0;
+    }
+    .flex-form {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.65rem;
+        width: 100%;
+    }
+    .lang-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+    .lang-info {
+        width: auto;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        border-right: none;
+        padding-right: 0;
+    }
+    .lang-code {
+        font-size: 1rem;
+        line-height: 1;
+    }
+    .lang-actions {
+        display: flex;
+        align-items: center;
+        padding-bottom: 0;
+        margin-right: 2.35rem;
+    }
+    .delete-form {
+        position: absolute;
+        top: 0.85rem;
+        right: 0.95rem;
+        display: flex;
+        align-items: center;
+    }
+    .lang-item .btn.icon {
+        padding: 0.45rem;
+    }
+    .lang-fields {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
+    }
+    .lang-fields input[type="text"] {
+        flex: 1;
+        min-width: 0;
+        padding: 0.45rem 0.65rem;
+    }
+    .default-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        font-size: var(--adm-fs-xs);
+        font-weight: 500;
+        color: var(--adm-text-muted);
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        text-transform: none;
+    }
+    .default-check input[type="checkbox"] {
+        width: 0.95rem;
+        height: 0.95rem;
+        margin: 0;
+        accent-color: var(--adm-accent);
+    }
+    .fallback-dict-notice {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0.9rem 0 0 0;
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
     }
 </style>
