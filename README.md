@@ -71,7 +71,7 @@ flowchart LR
 
 ### 1. Separated Public & Admin Planes
 `apps/blog` and `apps/admin` are built and deployed as separate Cloudflare Pages projects.
-- **Admin access boundary**: Full CMS operations require both an IP match (`ALLOWED_IP`) and a valid D1-backed session (`admin_sessions`) with Cloudflare KV-based login rate limiting.
+- **Admin access boundary**: `ALLOWED_IP` acts as a first-layer filter that reduces the attack surface by rejecting non-whitelisted IPs (`403 Forbidden`) before login or write endpoints are reached. Full CMS operations additionally require a valid D1-backed session (`admin_sessions`, SHA-256 hashed tokens) with Cloudflare KV-based login rate limiting.
 - **External mobile dashboard**: Requests from non-whitelisted IPs are restricted to `/dashboard` in read-only mode, authenticated separately via `dashboard_password_hash` (PBKDF2) and Cloudflare KV rate limiting.
 
 ### 2. Dual D1 Databases (`BLOG_DB` vs `USER_DB`)
@@ -92,6 +92,21 @@ Cloudflare's Free Tier allows provisioning Pages, Workers, D1, and KV without at
 
 ---
 
+## Security, Privacy & Transparency
+
+SKBE is designed so you do not have to trust the author blindly — every piece of data stays in your own Cloudflare account, and all external calls can be audited directly in the repository.
+
+- **Zero Telemetry / Zero Phone-Home**: No hidden analytics, license checks, or background callbacks to author-owned servers. All databases (`BLOG_DB`, `USER_DB`), media (`IMAGES_KV`), and secrets reside exclusively in your Cloudflare account.
+- **Strictly Opt-In External Integrations**: Outbound requests (OAuth providers, GA4/AdSense reports, R2/Supabase/ImageKit storage, or optional Hub syndication) remain inactive unless you explicitly configure their API keys or enable them.
+- **Layered Authentication**:
+  - **Admin PC**: `ALLOWED_IP` exposure reduction + constant-time password check + SHA-256 hashed D1 sessions (`admin_sessions`) + KV rate limiting (`5 attempts / 15 min`) + `HttpOnly; SameSite=Strict` cookies.
+  - **Admin Mobile (`/dashboard`)**: Non-whitelisted IPs are limited to read-only analytics with a separate PBKDF2 password (`dashboard_password_hash`) and isolated session type.
+  - **Blog Visitors**: Isolated `USER_DB` via Better Auth (Web Crypto PBKDF2-SHA256, 100k iterations) with a global IP-logging off switch (`enable_ip_logging`, default `false`).
+
+For the complete outbound network inventory, CLI script behavior, and a 5-minute self-audit checklist, see **[Security, Privacy & Self-Audit Guide](./docs/SECURITY_ARCHITECTURE.md)** ([한국어](./docs/SECURITY_ARCHITECTURE.kr.md)).
+
+---
+
 ## Tech Stack
 
 - **Framework**: SvelteKit 2 / Svelte 5, TypeScript, Tailwind CSS v4 (Admin)
@@ -106,13 +121,13 @@ Cloudflare's Free Tier allows provisioning Pages, Workers, D1, and KV without at
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v20+ recommended)
+- Node.js (v22.12+ required)
 - A Cloudflare account (Free Tier is sufficient for personal-scale usage within Cloudflare's limits)
 
 ### 1. Install & Authenticate
 ```bash
-git clone https://github.com/SvelteKit-Blog-Engine/SKBE.git
-cd SKBE
+git clone https://github.com/sveltekitblog/sveltekitblogengine.git
+cd sveltekitblogengine
 npm install
 npm run login
 ```

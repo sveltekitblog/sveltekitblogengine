@@ -71,7 +71,7 @@ flowchart LR
 
 ### 1. 공개 블로그와 관리자 영역의 물리적 분리
 `apps/blog`와 `apps/admin`은 별도의 Cloudflare Pages 프로젝트로 빌드·배포됩니다.
-- **관리자 접근 경계**: 전체 CMS 기능은 `ALLOWED_IP` 일치와 D1 `admin_sessions` 세션 검증을 모두 통과해야 하며, Cloudflare KV 기반 로그인 시도 횟수 제한이 적용됩니다.
+- **관리자 접근 경계**: `ALLOWED_IP` 설정은 화이트리스트 외 IP의 로그인·관리·쓰기 경로 접근을 `403 Forbidden`으로 사전 차단해 보안 위협 범위(공격 표면)를 줄여주는 1차 필터 역할을 합니다. 실제 CMS 작업에는 SHA-256 해시로 저장되는 D1 세션(`admin_sessions`) 검증과 Cloudflare KV 기반 로그인 시도 횟수 제한이 함께 적용됩니다.
 - **외부 모바일 대시보드**: 화이트리스트 외 IP에서 접근하면 읽기 전용 `/dashboard` 경로로만 제한되며, `dashboard_password_hash`(PBKDF2)와 Cloudflare KV 기반 로그인 시도 횟수 제한으로 별도 인증합니다.
 
 ### 2. 목적별 D1 데이터베이스 분리 (`BLOG_DB` / `USER_DB`)
@@ -92,6 +92,21 @@ Cloudflare Free Tier는 신용카드를 등록하지 않고도 Pages, Workers, D
 
 ---
 
+## 보안·프라이버시 및 투명성
+
+SKBE는 제작자를 막연히 신뢰할 필요 없이, 모든 데이터가 사용자 본인의 Cloudflare 계정에만 머물며 외부 통신 여부를 코드에서 직접 확인할 수 있도록 설계되어 있습니다.
+
+- **텔레메트리·임의 전송 없음**: 제작자 서버로 보내는 숨은 사용량 수집, 버전 체크, 백그라운드 콜백이 없습니다. 모든 DB(`BLOG_DB`, `USER_DB`), 미디어(`IMAGES_KV`), 시크릿은 사용자 본인의 Cloudflare 계정에만 저장됩니다.
+- **외부 연동은 100% Opt-in**: 소셜 OAuth, GA4/AdSense 리포트, R2/Supabase/ImageKit 스토리지, Hub 피드 제출 등 모든 외부 호출은 사용자가 직접 API 키를 입력하거나 활성화한 경우에만 동작합니다.
+- **계층별 인증 구조**:
+  - **관리자 PC**: `ALLOWED_IP`를 통한 공격 표면 축소 + 상수 시간(Constant-Time) 비밀번호 비교 + SHA-256 해시 기반 D1 세션(`admin_sessions`) + KV 레이트 리밋(5회 실패 시 15분 차단) + `HttpOnly; SameSite=Strict` 쿠키.
+  - **관리자 모바일 (`/dashboard`)**: 비허용 IP는 읽기 전용 통계 화면으로만 제한되며, 별도의 PBKDF2 비밀번호(`dashboard_password_hash`)와 분리된 세션 타입으로 인증합니다.
+  - **블로그 방문자**: `USER_DB`로 물리 분리된 Better Auth 인증(Web Crypto PBKDF2-SHA256, 100,000회 반복)과 전역 IP 수집 차단 스위치(`enable_ip_logging`, 기본값 `false`)를 제공합니다.
+
+외부 네트워크 호출 전수 목록, 설치/배포 CLI 스크립트 동작 범위, 5분 셀프 감사 체크리스트는 **[보안·프라이버시 및 셀프 감사 가이드](./docs/SECURITY_ARCHITECTURE.kr.md)** ([English](./docs/SECURITY_ARCHITECTURE.md))에서 확인할 수 있습니다.
+
+---
+
 ## 기술 스택
 
 - **프레임워크**: SvelteKit 2 / Svelte 5, TypeScript, Tailwind CSS v4 (Admin)
@@ -106,13 +121,13 @@ Cloudflare Free Tier는 신용카드를 등록하지 않고도 Pages, Workers, D
 ## 시작하기
 
 ### 사전 요구사항
-- Node.js (v20 이상 권장)
+- Node.js (v22.12 이상 필수)
 - Cloudflare 계정 (개인 블로그 규모에서는 Free Tier로 충분합니다)
 
 ### 1. 설치 및 Cloudflare 로그인
 ```bash
-git clone https://github.com/SvelteKit-Blog-Engine/SKBE.git
-cd SKBE
+git clone https://github.com/sveltekitblog/sveltekitblogengine.git
+cd sveltekitblogengine
 npm install
 npm run login
 ```

@@ -106,13 +106,13 @@ Cloudflare Free Tier ではクレジットカードを登録せずに Pages、Wo
 ## はじめに
 
 ### 前提条件
-- Node.js（v20 以上推奨）
+- Node.js（v22.12 以上必須）
 - Cloudflare アカウント（個人規模であれば Free Tier で動作します）
 
 ### 1. インストールと認証
 ```bash
-git clone https://github.com/SvelteKit-Blog-Engine/SKBE.git
-cd SKBE
+git clone https://github.com/sveltekitblog/sveltekitblogengine.git
+cd sveltekitblogengine
 npm install
 npm run login
 ```

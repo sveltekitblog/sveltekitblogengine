@@ -4,7 +4,7 @@ node_modules
 /scratch
 /scratch.cjs
 
-docs/
+docs/*
 DOCS_GUIDE.md
 
 *.md
@@ -12,6 +12,8 @@ DOCS_GUIDE.md
 !/README.md
 !/README.kr.md
 !/README.ja.md
+!/docs/SECURITY_ARCHITECTURE.md
+!/docs/SECURITY_ARCHITECTURE.kr.md
 
 # Logs
 *.log
