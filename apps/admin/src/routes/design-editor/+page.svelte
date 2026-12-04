@@ -5182,7 +5182,7 @@ header.blog-header.scrolled .header-inner {
                                                                     bind:checked={item.openInNewTab}
                                                                     class="rounded border-slate-300"
                                                                 />
-                                                                <span>새 탭에서 열기</span>
+                                                                <span>{t("admin.theme.open_in_new_tab", { default: "새 탭에서 열기" })}</span>
                                                             </label>
                                                         {/if}
                                                     </div>
@@ -5228,7 +5228,7 @@ header.blog-header.scrolled .header-inner {
                                                                             item.url,
                                                                             (e.currentTarget as HTMLInputElement).value,
                                                                         )}
-                                                                    placeholder="/ 또는 demo.sveltekitblog.com"
+                                                                    placeholder={t("admin.theme.menu_path_placeholder", { default: "/ 또는 demo.sveltekitblog.com" })}
                                                                     class="w-full p-1.5 border rounded text-xs bg-white"
                                                                 />
                                                             {:else}
@@ -5315,7 +5315,7 @@ header.blog-header.scrolled .header-inner {
                                                                 <button
                                                                     disabled={i ===
                                                                         0}
-                                                                    title="앞으로 이동 (좌측)"
+                                                                    title={t("admin.theme.menu_move_left", { default: "앞으로 이동 (좌측)" })}
                                                                     onclick={() =>
                                                                         moveMenuUp(
                                                                             i,
@@ -5332,7 +5332,7 @@ header.blog-header.scrolled .header-inner {
                                                                             .menuItems
                                                                             .length -
                                                                             1}
-                                                                    title="뒤로 이동 (우측)"
+                                                                    title={t("admin.theme.menu_move_right", { default: "뒤로 이동 (우측)" })}
                                                                     onclick={() =>
                                                                         moveMenuDown(
                                                                             i,
@@ -5437,7 +5437,7 @@ header.blog-header.scrolled .header-inner {
                                                 size={14}
                                                 class="text-slate-400"
                                             />
-                                            상단 공지 / 강조 포스트 배너
+                                            {t("admin.theme.notice_bar_title", { default: "상단 공지 / 강조 포스트 배너" })}
                                         </div>
                                         <ChevronDown
                                             size={14}
@@ -5448,7 +5448,7 @@ header.blog-header.scrolled .header-inner {
                                         <label
                                             class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer"
                                         >
-                                            <span>헤더와 본문 사이에 공지 배너 표시</span>
+                                            <span>{t("admin.theme.notice_bar_enable", { default: "헤더와 본문 사이에 공지 배너 표시" })}</span>
                                             <input
                                                 type="checkbox"
                                                 bind:checked={
@@ -5463,7 +5463,7 @@ header.blog-header.scrolled .header-inner {
                                                 <div>
                                                     <label
                                                         class="text-[10px] text-slate-500 mb-1 block"
-                                                        >배지 ({activeLang.toUpperCase()})</label
+                                                        >{t("admin.theme.notice_bar_badge", { default: "배지" })} ({activeLang.toUpperCase()})</label
                                                     >
                                                     <input
                                                         type="text"
@@ -5480,7 +5480,7 @@ header.blog-header.scrolled .header-inner {
                                                 <div class="col-span-2">
                                                     <label
                                                         class="text-[10px] text-slate-500 mb-1 block"
-                                                        >공지 문구 ({activeLang.toUpperCase()})</label
+                                                        >{t("admin.theme.notice_bar_text", { default: "공지 문구" })} ({activeLang.toUpperCase()})</label
                                                     >
                                                     <input
                                                         type="text"
@@ -5488,7 +5488,7 @@ header.blog-header.scrolled .header-inner {
                                                             headerConfig.noticeBar
                                                                 .text[activeLang]
                                                         }
-                                                        placeholder="강조할 포스트 제목이나 안내 문구"
+                                                        placeholder={t("admin.theme.notice_bar_text_placeholder", { default: "강조할 포스트 제목이나 안내 문구" })}
                                                         class="w-full p-1.5 border rounded text-xs bg-white"
                                                     />
                                                 </div>
@@ -5500,7 +5500,7 @@ header.blog-header.scrolled .header-inner {
                                                 >
                                                     <label
                                                         class="text-[10px] text-slate-500"
-                                                        >연결 경로 ({activeLang.toUpperCase()})</label
+                                                        >{t("admin.theme.notice_bar_url", { default: "연결 경로" })} ({activeLang.toUpperCase()})</label
                                                     >
                                                     <label
                                                         class="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer"
@@ -5514,7 +5514,7 @@ header.blog-header.scrolled .header-inner {
                                                             }
                                                             class="rounded border-slate-300"
                                                         />
-                                                        <span>새 탭에서 열기</span>
+                                                        <span>{t("admin.theme.open_in_new_tab", { default: "새 탭에서 열기" })}</span>
                                                     </label>
                                                 </div>
                                                 <input
@@ -5529,7 +5529,7 @@ header.blog-header.scrolled .header-inner {
                                                                 .url,
                                                             (e.currentTarget as HTMLInputElement).value,
                                                         )}
-                                                    placeholder="/category/post-slug 또는 demo.sveltekitblog.com"
+                                                    placeholder={t("admin.theme.notice_bar_url_placeholder", { default: "/category/post-slug 또는 demo.sveltekitblog.com" })}
                                                     class="w-full p-1.5 border rounded text-xs bg-white"
                                                 />
                                             </div>
@@ -5537,7 +5537,7 @@ header.blog-header.scrolled .header-inner {
                                             <div class="flex flex-col gap-3 pt-2 border-t border-slate-100">
                                                 <div class="relative">
                                                     <ColorControl
-                                                        label="배경색"
+                                                        label={t("admin.theme.notice_bar_bg_color", { default: "배경색" })}
                                                         bind:value={headerConfig.noticeBar.bgColor}
                                                         compact={true}
                                                         showPresets={false}
@@ -5547,12 +5547,12 @@ header.blog-header.scrolled .header-inner {
                                                             type="button"
                                                             onclick={() => (headerConfig.noticeBar.bgColor = "")}
                                                             class="mt-1 text-[10px] text-slate-400 hover:text-slate-600 underline"
-                                                        >테마 기본 배경색으로 초기화</button>
+                                                        >{t("admin.theme.notice_bar_bg_reset", { default: "테마 기본 배경색으로 초기화" })}</button>
                                                     {/if}
                                                 </div>
                                                 <div class="relative">
                                                     <ColorControl
-                                                        label="글자색"
+                                                        label={t("admin.theme.notice_bar_text_color", { default: "글자색" })}
                                                         bind:value={headerConfig.noticeBar.textColor}
                                                         compact={true}
                                                         showPresets={false}
@@ -5562,12 +5562,12 @@ header.blog-header.scrolled .header-inner {
                                                             type="button"
                                                             onclick={() => (headerConfig.noticeBar.textColor = "")}
                                                             class="mt-1 text-[10px] text-slate-400 hover:text-slate-600 underline"
-                                                        >테마 기본 글자색으로 초기화</button>
+                                                        >{t("admin.theme.notice_bar_text_reset", { default: "테마 기본 글자색으로 초기화" })}</button>
                                                     {/if}
                                                 </div>
                                                 <div class="relative">
                                                     <ColorControl
-                                                        label="배지색"
+                                                        label={t("admin.theme.notice_bar_badge_color", { default: "배지색" })}
                                                         bind:value={headerConfig.noticeBar.badgeColor}
                                                         compact={true}
                                                         showPresets={false}
@@ -5577,7 +5577,7 @@ header.blog-header.scrolled .header-inner {
                                                             type="button"
                                                             onclick={() => (headerConfig.noticeBar.badgeColor = "")}
                                                             class="mt-1 text-[10px] text-slate-400 hover:text-slate-600 underline"
-                                                        >테마 기본 강조색으로 초기화</button>
+                                                        >{t("admin.theme.notice_bar_badge_reset", { default: "테마 기본 강조색으로 초기화" })}</button>
                                                     {/if}
                                                 </div>
                                             </div>
@@ -5585,7 +5585,7 @@ header.blog-header.scrolled .header-inner {
                                             <div class="border-t border-slate-100 pt-2.5 mt-1">
                                                 <div class="flex items-center justify-between mb-2">
                                                     <span class="depth-4-label">
-                                                        글로벌 위젯 그림자 효과 상속
+                                                        {t("admin.theme.inherit_global_shadow", { default: "글로벌 위젯 그림자 효과 상속" })}
                                                     </span>
                                                     <label class="relative inline-flex items-center cursor-pointer scale-90 origin-right">
                                                         <input

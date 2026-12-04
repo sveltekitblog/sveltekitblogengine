@@ -1577,7 +1577,26 @@ authorId: "admin"
     "admin.settings.dashboard_password_placeholder": { "ko": "새 비밀번호 입력 (미설정 시 외부 차단)", "en": "Enter new password (blank to disable)", "ja": "新しいパスワードを入力（未設定時は外部遮断）" },
     "admin.settings.dashboard_password_configured":  { "ko": "현재 비밀번호가 설정되어 있습니다. 변경하려면 새로 입력하세요.", "en": "Password is currently configured. Enter a new password to change.", "ja": "パスワードは現在設定されています。変更する場合は新しく入力してください。" },
     "admin.settings.dashboard_password_clear_desc":  { "ko": "대시보드 외부 열람을 비활성화(비밀번호 삭제)하려면 체크하세요.", "en": "Check to disable external dashboard access (delete password).", "ja": "ダッシュボードの外部アクセスを無効化（パスワード削除）する場合はチェックしてください。" },
-    "admin.settings.dashboard_password_clear_label": { "ko": "비밀번호 해제", "en": "Remove Password", "ja": "パスワード解除" }
+    "admin.settings.dashboard_password_clear_label": { "ko": "비밀번호 해제", "en": "Remove Password", "ja": "パスワード解除" },
+
+    // 디자인 에디터 (내비게이션 메뉴 및 상단 공지 배너)
+    "admin.theme.open_in_new_tab":               { "ko": "새 탭에서 열기", "en": "Open in new tab", "ja": "新しいタブで開く" },
+    "admin.theme.menu_path_placeholder":         { "ko": "/ 또는 demo.sveltekitblog.com", "en": "/ or demo.sveltekitblog.com", "ja": "/ または demo.sveltekitblog.com" },
+    "admin.theme.menu_move_left":                { "ko": "앞으로 이동 (좌측)", "en": "Move left", "ja": "前へ移動（左）" },
+    "admin.theme.menu_move_right":               { "ko": "뒤로 이동 (우측)", "en": "Move right", "ja": "後ろへ移動（右）" },
+    "admin.theme.notice_bar_title":              { "ko": "상단 공지 / 강조 포스트 배너", "en": "Top Notice / Featured Post Banner", "ja": "上部お知らせ / 注目記事バナー" },
+    "admin.theme.notice_bar_enable":             { "ko": "헤더와 본문 사이에 공지 배너 표시", "en": "Show notice banner between header and content", "ja": "ヘッダーと本文の間にお知らせバナーを表示" },
+    "admin.theme.notice_bar_badge":              { "ko": "배지", "en": "Badge", "ja": "バッジ" },
+    "admin.theme.notice_bar_text":               { "ko": "공지 문구", "en": "Notice Text", "ja": "お知らせ文" },
+    "admin.theme.notice_bar_text_placeholder":   { "ko": "강조할 포스트 제목이나 안내 문구", "en": "Featured post title or announcement text", "ja": "注目記事のタイトルやお知らせ文" },
+    "admin.theme.notice_bar_url":                { "ko": "연결 경로", "en": "Link URL", "ja": "リンク先" },
+    "admin.theme.notice_bar_url_placeholder":    { "ko": "/category/post-slug 또는 demo.sveltekitblog.com", "en": "/category/post-slug or demo.sveltekitblog.com", "ja": "/category/post-slug または demo.sveltekitblog.com" },
+    "admin.theme.notice_bar_bg_color":           { "ko": "배경색", "en": "Background Color", "ja": "背景色" },
+    "admin.theme.notice_bar_bg_reset":           { "ko": "테마 기본 배경색으로 초기화", "en": "Reset to theme default background", "ja": "テーマのデフォルト背景色にリセット" },
+    "admin.theme.notice_bar_text_color":         { "ko": "글자색", "en": "Text Color", "ja": "文字色" },
+    "admin.theme.notice_bar_text_reset":         { "ko": "테마 기본 글자색으로 초기화", "en": "Reset to theme default text color", "ja": "テーマのデフォルト文字色にリセット" },
+    "admin.theme.notice_bar_badge_color":        { "ko": "배지색", "en": "Badge Color", "ja": "バッジ色" },
+    "admin.theme.notice_bar_badge_reset":        { "ko": "테마 기본 강조색으로 초기화", "en": "Reset to theme default accent color", "ja": "テーマのデフォルトアクセント色にリセット" }
 
 };
 
