@@ -873,6 +873,7 @@
         <header
             class="blog-header"
             class:scrolled={isScrolled}
+            class:header-two-line={isTwoLine}
             style="
                 --header-height: {headerConfig.height || '64px'};
                 --login-btn-bg: {loginBtnBg};
@@ -1697,7 +1698,9 @@
 
     .blog-header {
         width: 100%;
-        height: max(var(--header-height), var(--min-header-height));
+        min-height: max(var(--header-height), var(--min-header-height));
+        height: auto;
+        flex-shrink: 0;
         background: transparent;
         z-index: 1000;
         display: flex;
@@ -1706,11 +1709,25 @@
         top: 0;
     }
 
+    .blog-header.header-two-line {
+        min-height: max(var(--header-height), var(--min-header-height));
+        height: auto !important;
+    }
+
     .blog-header.scrolled {
+        min-height: max(
+            var(--scrolled-height),
+            var(--min-header-height)
+        ) !important;
         height: max(
             var(--scrolled-height),
             var(--min-header-height)
         ) !important;
+    }
+
+    .blog-header.scrolled .header-inner {
+        min-height: max(var(--scrolled-height), var(--min-header-height));
+        height: 100%;
     }
 
     .header-inner {
@@ -1722,7 +1739,8 @@
         display: flex;
         justify-content: space-between;
         align-items: stretch; /* Stretch for align-self */
-        height: 100%;
+        min-height: max(var(--header-height), var(--min-header-height));
+        height: auto;
         position: relative;
         border-radius: var(--header-radius);
         box-shadow: var(--header-shadow);
@@ -2647,6 +2665,9 @@
     .preview-notice-bar-wrapper {
         max-width: var(--max-width, 1200px);
         width: 100%;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 10;
         margin: var(--header-bottom-margin, 1rem) auto 0;
         padding: 0 var(--side-margin, 1.5rem);
         box-sizing: border-box;
