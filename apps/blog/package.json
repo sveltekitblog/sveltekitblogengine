@@ -27,8 +27,8 @@
     "dependencies": {
         "@blog/shared": "*",
         "better-auth": "^1.7.25",
-        "zod": "^4.5.4",
         "drizzle-orm": "^0.45.1",
-        "lucide-svelte": "^0.562.0"
+        "lucide-svelte": "^0.562.0",
+        "zod": "^4.5.4"
     }
 }

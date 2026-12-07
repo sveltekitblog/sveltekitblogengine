@@ -36,6 +36,7 @@
         "esbuild": "^0.28.1",
         "zod": "^4.5.4",
         "devalue": "^5.9.1",
-        "nanoid": "^3.3.19"
+        "nanoid": "^3.3.19",
+        "postcss-selector-parser": "^6.1.5"
     }
 }

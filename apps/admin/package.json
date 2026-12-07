@@ -20,7 +20,6 @@
         "@types/jszip": "^3.4.0",
         "@types/node": "^25.0.1",
         "autoprefixer": "^10.5.0",
-        "csv-parse": "^6.1.0",
         "postcss": "^8.5.14",
         "svelte": "^5.45.6",
         "svelte-check": "^4.3.4",
@@ -47,7 +46,7 @@
         "jszip": "^3.10.1",
         "lucide-svelte": "^0.562.0",
         "marked": "^18.0.4",
-        "xlsx": "^0.18.5",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
         "zod": "^4.5.4"
     }
 }
