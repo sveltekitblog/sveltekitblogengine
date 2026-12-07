@@ -119,3 +119,17 @@ git check-ignore -v apps/admin/.dev.vars apps/blog/.dev.vars .deploy-accounts.js
 ```
 
 문서에 기재되지 않은 외부 통신이나 보안 취약점을 발견하신 경우 GitHub Issues로 제보해 주세요.
+
+---
+
+## 7. `npm audit` 의존성 경고 안내 (`@sveltejs/kit <=3.1.0`)
+
+실제 대응 가능한 의존성 취약점(`xlsx`, `undici`, `ws`, `wrangler`, `postcss-selector-parser`, `@sveltejs/adapter-cloudflare`)은 모두 `package.json` / `package-lock.json`에 패치되어 있습니다.
+
+`v1.0.x` 라인에서 `npm audit` 실행 시 `@sveltejs/kit <=3.1.0` 관련 **`high` 경고 1건**(`GHSA-27mw-82g8-phjj`, `GHSA-3r8g-jcqq-3p5j`, `GHSA-6cf5-gc4q-fm3x`, `GHSA-pfhg-q3qv-9q6r`)이 표시될 수 있으나, SKBE 기준 실제 영향은 다음과 같습니다.
+
+- **SKBE 영향 없음 근거**:
+  - `prerender`를 사용하지 않으므로(`export const prerender = false`) 프리렌더 페이지 `cache-control` XSS(`GHSA-27mw-82g8-phjj`)는 해당하지 않습니다.
+  - 두 `svelte.config.js` 모두 `experimental.remoteFunctions`가 비활성이므로 Remote Functions 관련 2건(`GHSA-3r8g-jcqq-3p5j`, `GHSA-6cf5-gc4q-fm3x`)은 실행 경로가 존재하지 않습니다.
+  - 신뢰할 수 없는 외부 URL로 리다이렉트하는 `use:enhance` 폼 액션이 없습니다(`GHSA-pfhg-q3qv-9q6r`).
+- **`npm audit fix --force` 실행 금지**: `--force`를 실행하면 `@sveltejs/kit`이 `3.x`로, `@sveltejs/adapter-cloudflare`가 `9.x`(Cloudflare Pages 지원 종료·Vite 8 전용)로 강제 업그레이드되어 `v1.0.x` 빌드가 실패합니다(`parseSync` 오류). SvelteKit 3 / Vite 8 / Workers 전환은 추후 메이저 버전에서 별도 마이그레이션으로 진행할 예정입니다.

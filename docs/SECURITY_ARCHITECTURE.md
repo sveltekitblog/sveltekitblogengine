@@ -119,3 +119,17 @@ git check-ignore -v apps/admin/.dev.vars apps/blog/.dev.vars .deploy-accounts.js
 ```
 
 If you find a security issue or an undocumented outbound request, please open an issue on GitHub.
+
+---
+
+## 7. Dependency Audit Notice (`@sveltejs/kit <=3.1.0`)
+
+All actionable dependency vulnerabilities (`xlsx`, `undici`, `ws`, `wrangler`, `postcss-selector-parser`, and `@sveltejs/adapter-cloudflare`) are patched in `package.json` / `package-lock.json`.
+
+When running `npm audit` on the `v1.0.x` line, you may still see **1 remaining `high` notice** referencing `@sveltejs/kit <=3.1.0` (4 advisories: `GHSA-27mw-82g8-phjj`, `GHSA-3r8g-jcqq-3p5j`, `GHSA-6cf5-gc4q-fm3x`, `GHSA-pfhg-q3qv-9q6r`):
+
+- **Why SKBE is not affected**:
+  - `prerender` is disabled across the codebase (`export const prerender = false`), so prerendered `cache-control` XSS (`GHSA-27mw-82g8-phjj`) does not apply.
+  - `experimental.remoteFunctions` is not enabled in either `svelte.config.js`, so Remote Functions advisories (`GHSA-3r8g-jcqq-3p5j`, `GHSA-6cf5-gc4q-fm3x`) have zero execution paths.
+  - No `use:enhance` form action redirects to untrusted external URLs (`GHSA-pfhg-q3qv-9q6r`).
+- **Do NOT run `npm audit fix --force`**: Running `--force` jumps `@sveltejs/kit` to `3.x` and `@sveltejs/adapter-cloudflare` to `9.x` (which drops Cloudflare Pages support and requires Vite 8), breaking the `v1.0.x` build (`SyntaxError: ... 'vite' does not provide an export named 'parseSync'`). Full migration to SvelteKit 3 / Vite 8 / Workers with Static Assets is planned separately for a future major release.
