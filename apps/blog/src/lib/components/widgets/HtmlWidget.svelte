@@ -16,6 +16,8 @@
 -->
 
 <script lang="ts">
+    import { page } from "$app/state";
+
     let { html, useShadowDom = true }: { html: string, useShadowDom?: boolean } = $props();
 
     let container: HTMLDivElement | undefined = $state();
@@ -26,9 +28,19 @@
         Boolean(html && (html.includes("adsbygoogle") || html.includes("pagead2.googlesyndication.com")))
     );
     const effectiveUseShadowDom = $derived(isAdSense ? false : useShadowDom);
+    const shouldSuppressAds = $derived.by(() => {
+        if (page.data?.seo?.noindex) return true;
+        const pathname = page.url?.pathname || "";
+        return /(^|\/)(guestbook|login|profile)(\/|$)|(^|\/)tags(\/|$)/i.test(pathname);
+    });
 
     $effect(() => {
         if (!container || !html) return;
+        if (isAdSense && shouldSuppressAds) {
+            container.innerHTML = "";
+            lastInjectedHtml = "";
+            return;
+        }
 
         // Svelte 5 업데이트 주기와의 충돌 방지: 이전 주입한 HTML과 완전 동일하면 재실행하지 않음
         if (lastInjectedHtml === html) return;
@@ -54,6 +66,18 @@
             // Script Execution (Force Run)
             const scripts = targetDOM.querySelectorAll("script");
             scripts.forEach((oldScript) => {
+                const src = oldScript.getAttribute("src") || "";
+                if (src.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js")) {
+                    const existingAdScript = Array.from(
+                        document.querySelectorAll('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')
+                    ).find((el) => el !== oldScript);
+                    if (existingAdScript) {
+                        // head_code 등에 이미 adsbygoogle.js가 로드되어 있으면 중복 요청 방지
+                        oldScript.remove();
+                        return;
+                    }
+                }
+
                 const newScript = document.createElement("script");
 
                 // Copy attributes (src, type, async, etc.)
@@ -78,12 +102,14 @@
     });
 </script>
 
+{#if !(isAdSense && shouldSuppressAds)}
 <div 
     bind:this={container} 
     class="html-widget-host" 
     class:light-dom-widget={!effectiveUseShadowDom}
     class:adsense-widget={isAdSense}
 ></div>
+{/if}
 
 <style>
     .html-widget-host {

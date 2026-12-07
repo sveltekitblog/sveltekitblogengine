@@ -17,15 +17,9 @@
 
 import type { PageServerLoad, Actions } from './$types';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { marked } from 'marked';
+import { parseMarkdown } from '$lib/utils/markdown';
 import { processContentHtml } from '$lib/utils/contentProcessor';
 import { isValidHubCategory, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
-
-// Configure marked
-marked.setOptions({
-    gfm: true,
-    breaks: true
-});
 
 // Helper: Extract first image src or YouTube thumbnail from HTML content
 function extractFirstImageSrc(html: string): string | undefined {
@@ -131,7 +125,7 @@ export const actions: Actions = {
                     // Extract body if Front-Matter is present
                     const parts = contentMarkdown.split(/^---\s*$/m);
                     const mdBody = parts.length >= 3 ? parts.slice(2).join("---").trim() : contentMarkdown.trim();
-                    content = marked.parse(mdBody);
+                    content = parseMarkdown(mdBody);
                 }
 
                 // 저장 시점 파싱 (Save-Time Parsing) 적용

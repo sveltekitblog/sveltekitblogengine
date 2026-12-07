@@ -76,7 +76,7 @@
     // Marked parser instance state
     let htmlContent = $state("");
     let parserError = $state<string | null>(null);
-    let markedInstance: any = null;
+    let parseMarkdownFn: ((md: string) => string) | null = null;
 
     // Modals
     let showImageModal = $state(false);
@@ -166,14 +166,8 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
     onMount(async () => {
         // Load marked package dynamically
         try {
-            const markedModule = await import("marked");
-            markedInstance = markedModule.marked;
-            
-            // Set options for GFM and Line breaks
-            markedInstance.setOptions({
-                gfm: true,
-                breaks: true
-            });
+            const mdModule = await import("$lib/utils/markdown");
+            parseMarkdownFn = mdModule.parseMarkdown;
         } catch (e) {
             console.error("Failed to load marked parser:", e);
         }
@@ -229,12 +223,12 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
     });
 
     function updatePreview() {
-        if (!markedInstance) return;
+        if (!parseMarkdownFn) return;
         const parsed = parseFrontMatter(rawText);
         if (parsed.error) {
             htmlContent = `<p style="color: #ef4444; font-weight: bold;">⚠️ YAML 문법 에러: ${parsed.error}</p>`;
         } else {
-            htmlContent = markedInstance.parse(parsed.body);
+            htmlContent = parseMarkdownFn(parsed.body);
         }
     }
 

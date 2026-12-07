@@ -222,21 +222,21 @@
                             {post.like_count || 0}
                         </span>
                     </div>
-                    <time
-                        class="post-date desktop-only {dConfig.metaOpacity === false
-                            ? ''
-                            : 'with-opacity'}"
-                        style="color: var(--pc-date-color);"
-                        >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul')}</time
-                    >
-                    <time
-                        class="post-date mobile-only {dConfig.metaOpacity === false
-                            ? ''
-                            : 'with-opacity'}"
-                        style="color: var(--pc-date-color);"
-                        >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul', false)}</time
-                    >
                 </div>
+                <time
+                    class="post-date desktop-only {dConfig.metaOpacity === false
+                        ? ''
+                        : 'with-opacity'}"
+                    style="color: var(--pc-date-color);"
+                    >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul')}</time
+                >
+                <time
+                    class="post-date mobile-only {dConfig.metaOpacity === false
+                        ? ''
+                        : 'with-opacity'}"
+                    style="color: var(--pc-date-color);"
+                    >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul', false)}</time
+                >
             </div>
         </div>
     </div>
@@ -417,6 +417,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 120px;
+        flex-shrink: 0;
         display: inline-block;
         transition: all 0.2s ease;
     }
