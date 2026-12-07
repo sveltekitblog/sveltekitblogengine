@@ -290,7 +290,7 @@ function updateWranglerJson(appPath, updates) {
 async function main() {
     const isRestore = process.argv.includes('--restore');
     const isSelectArg = process.argv.includes('--select');
-    let selectedLang = 'ko';
+    let selectedLang = 'en';
     let isSelectMode = isSelectArg;
 
     // ─── Step 0: .dev.vars 필수 환경변수 사전 검증 ───
@@ -346,13 +346,13 @@ async function main() {
         // 1. 기본 블로그 언어 선택
         console.log('  [EN] Select default blog language:');
         console.log('  [KO] 기본 블로그 언어를 선택하세요:');
-        console.log('  1) Korean / 한국어 (ko) [Default]');
-        console.log('  2) English / 영어 (en)');
+        console.log('  1) English / 영어 (en) [Default]');
+        console.log('  2) Korean / 한국어 (ko)');
         console.log('  3) Japanese / 日本語 (ja)');
         console.log('  [EN] Choose option (1/2/3) [Default: 1]');
         console.log('  [KO] 옵션을 선택하세요 (1/2/3) [기본값: 1]');
         const langOption = await ask('  > ');
-        if (langOption.trim() === '2') selectedLang = 'en';
+        if (langOption.trim() === '2') selectedLang = 'ko';
         if (langOption.trim() === '3') selectedLang = 'ja';
 
         if (!isSelectArg) {

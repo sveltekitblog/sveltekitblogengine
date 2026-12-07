@@ -21,29 +21,7 @@ const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, '..');
 const MIGRATION_FILE = resolve(ROOT, 'packages/shared/migrations/schema-blog-db.sql');
 const WORKER_DIR = resolve(ROOT, 'apps/cfa-sync');
-
-// 🔄 실행 시 백업 파일 기반 계정 정보 자동 동기화
-const accounts = syncAccounts(true);
-
 const args = process.argv.slice(2);
-const target = args[0];
-
-if (!target) {
-    console.log('\n📖 [사용법]');
-    console.log('  npm run deploy:cfa-sync -- <계정키>');
-    console.log('  npm run deploy:cfa-sync -- --all');
-    console.log('\n📋 [계정 목록 및 CFA 설정 상태]');
-    Object.entries(accounts).forEach(([key, acc]) => {
-        const hasToken = acc.token && !acc.token.includes('여기에_');
-        const hasCfa = acc.cfa?.cfApiToken && acc.cfa?.cfSiteTag;
-        const status = !hasToken ? '🟡 token 미설정' : !hasCfa ? '🔴 cfa 섹션 없음' : '🟢 배포 준비 완료';
-        console.log(`  - ${key} (${acc.name || '이름 없음'}): ${status}`);
-    });
-    console.log('\n💡 .deploy-accounts.json의 각 계정에 "cfa" 섹션을 추가하세요.');
-    console.log('   예: "cfa": { "cfApiToken": "...", "cfSiteTag": "...", "workerName": "my-cfa-sync" }');
-    console.log('');
-    process.exit(0);
-}
 
 export async function checkWorkerExists(accountId, workerName, token, env = {}) {
     try {
@@ -392,6 +370,27 @@ export async function deployCfaSyncAccount(key, acc, options = {}) {
 }
 
 async function main() {
+    // 🔄 실행 시 백업 파일 기반 계정 정보 자동 동기화
+    const accounts = syncAccounts(true);
+    const target = args[0];
+
+    if (!target) {
+        console.log('\n📖 [사용법]');
+        console.log('  npm run deploy:cfa-sync -- <계정키>');
+        console.log('  npm run deploy:cfa-sync -- --all');
+        console.log('\n📋 [계정 목록 및 CFA 설정 상태]');
+        Object.entries(accounts).forEach(([key, acc]) => {
+            const hasToken = acc.token && !acc.token.includes('여기에_');
+            const hasCfa = acc.cfa?.cfApiToken && acc.cfa?.cfSiteTag;
+            const status = !hasToken ? '🟡 token 미설정' : !hasCfa ? '🔴 cfa 섹션 없음' : '🟢 배포 준비 완료';
+            console.log(`  - ${key} (${acc.name || '이름 없음'}): ${status}`);
+        });
+        console.log('\n💡 .deploy-accounts.json의 각 계정에 "cfa" 섹션을 추가하세요.');
+        console.log('   예: "cfa": { "cfApiToken": "...", "cfSiteTag": "...", "workerName": "my-cfa-sync" }');
+        console.log('');
+        process.exit(0);
+    }
+
     if (target === '--all') {
         const cfaAccounts = Object.entries(accounts).filter(([, acc]) => acc.cfa?.cfApiToken || acc.token);
         if (cfaAccounts.length === 0) {
@@ -412,4 +411,7 @@ async function main() {
     }
 }
 
-main();
+const isDirectRun = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(__filename);
+if (isDirectRun) {
+    main();
+}
