@@ -9,6 +9,7 @@
  */
 
 import { execSync } from 'child_process';
+import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,9 +17,40 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, '..');
 
-const dbName = process.argv[2]?.trim();
+function resolveDefaultBlogDbName() {
+    const wranglerPaths = [
+        resolve(ROOT, 'apps/blog/wrangler.json'),
+        resolve(ROOT, 'apps/admin/wrangler.json')
+    ];
+    for (const p of wranglerPaths) {
+        if (existsSync(p)) {
+            try {
+                const w = JSON.parse(readFileSync(p, 'utf8'));
+                const found = w.d1_databases?.find((d) => d.binding === 'BLOG_DB')?.database_name;
+                if (found) return found;
+            } catch (e) {}
+        }
+    }
+    const backupPath = resolve(ROOT, 'wrangler.backup.json');
+    if (existsSync(backupPath)) {
+        try {
+            const b = JSON.parse(readFileSync(backupPath, 'utf8'));
+            if (b?.d1?.BLOG_DB?.name) return b.d1.BLOG_DB.name;
+        } catch (e) {}
+    }
+    const accountsPath = resolve(ROOT, '.deploy-accounts.json');
+    if (existsSync(accountsPath)) {
+        try {
+            const accs = JSON.parse(readFileSync(accountsPath, 'utf8'));
+            if (accs?.main?.d1?.BLOG_DB?.name) return accs.main.d1.BLOG_DB.name;
+        } catch (e) {}
+    }
+    return '';
+}
+
+const dbName = process.argv[2]?.trim() || resolveDefaultBlogDbName();
 if (!dbName || !/^[a-zA-Z0-9_-]+$/.test(dbName)) {
-    console.error('❌ [migrate-blog-db] 유효한 D1 데이터베이스 이름을 인자로 전달하세요. 예: node scripts/migrate-blog-db.js svelteblog-db');
+    console.error('❌ [migrate-blog-db] 유효한 D1 데이터베이스 이름을 찾지 못했습니다. 인자로 전달하거나 먼저 setup을 실행하세요. 예: node scripts/migrate-blog-db.js my-blog-db');
     process.exit(1);
 }
 

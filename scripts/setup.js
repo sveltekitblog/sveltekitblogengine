@@ -128,8 +128,10 @@ function loadBackupResources() {
     return null;
 }
 
-function saveBackupResources(resources, blogProject, adminProject) {
-    const backupPath = resolve(ROOT, 'wrangler.backup.json');
+function saveBackupResources(resources, blogProject, adminProject, accountKey = 'main') {
+    const isMain = !accountKey || accountKey === 'main';
+    const backupFileName = isMain ? 'wrangler.backup.json' : `wrangler.backup.${accountKey}.json`;
+    const backupPath = resolve(ROOT, backupFileName);
     try {
         const backupData = {
             d1: resources.d1,
@@ -139,42 +141,8 @@ function saveBackupResources(resources, blogProject, adminProject) {
         };
         writeFileSync(backupPath, JSON.stringify(backupData, null, 4) + '\n');
         console.log(`  💾 Automatically backed up environment bindings and deploy names to: ${backupPath}`);
-        updatePackageJsonDeployScripts(blogProject, adminProject);
     } catch (e) {
-        console.error('  ⚠ Failed to save wrangler.backup.json:', e.message);
-    }
-}
-
-function updatePackageJsonDeployScripts(blogProject, adminProject) {
-    const pkgPath = resolve(ROOT, 'package.json');
-    if (!existsSync(pkgPath)) return;
-    try {
-        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-        let modified = false;
-        if (pkg.scripts?.['deploy:blog'] && blogProject) {
-            const updated = pkg.scripts['deploy:blog']
-                .replace(/--project-name\s+([^\s&]+)/, `--project-name ${blogProject}`)
-                .replace(/node scripts\/sync-secrets\.js apps\/blog\s+([^\s&]+)/, `node scripts/sync-secrets.js apps/blog ${blogProject}`);
-            if (updated !== pkg.scripts['deploy:blog']) {
-                pkg.scripts['deploy:blog'] = updated;
-                modified = true;
-            }
-        }
-        if (pkg.scripts?.['deploy:admin'] && adminProject) {
-            const updated = pkg.scripts['deploy:admin']
-                .replace(/--project-name\s+([^\s&]+)/, `--project-name ${adminProject}`)
-                .replace(/node scripts\/sync-secrets\.js apps\/admin\s+([^\s&]+)/, `node scripts/sync-secrets.js apps/admin ${adminProject}`);
-            if (updated !== pkg.scripts['deploy:admin']) {
-                pkg.scripts['deploy:admin'] = updated;
-                modified = true;
-            }
-        }
-        if (modified) {
-            writeFileSync(pkgPath, JSON.stringify(pkg, null, 4) + '\n', 'utf8');
-            console.log(`  📦 [package.json] Deploy scripts updated: blog=${blogProject}, admin=${adminProject}`);
-        }
-    } catch (e) {
-        console.warn('  ⚠ Failed to update package.json deploy scripts:', e.message);
+        console.error(`  ⚠ Failed to save ${backupFileName}:`, e.message);
     }
 }
 
@@ -292,6 +260,10 @@ async function main() {
     const isSelectArg = process.argv.includes('--select');
     let selectedLang = 'en';
     let isSelectMode = isSelectArg;
+    let targetAccountKey = 'main';
+    let isMultiAdd = false;
+    const blogWranglerFile = resolve(ROOT, 'apps/blog/wrangler.json');
+    const adminWranglerFile = resolve(ROOT, 'apps/admin/wrangler.json');
 
     // ─── Step 0: .dev.vars 필수 환경변수 사전 검증 ───
     console.log('─── Step 0: Validating local environment variables (환경변수 사전 검사) ───');
@@ -343,6 +315,42 @@ async function main() {
     console.log('  ✅ [KO] 환경변수 검사를 성공적으로 통과했습니다.\n');
 
     if (!isRestore) {
+        // 0. 기존 main 계정 존재 여부 감지 → 멀티 계정 추가 분기
+        const mainBackupPath = resolve(ROOT, 'wrangler.backup.json');
+        const hasExistingMain = existsSync(mainBackupPath) || existsSync(blogWranglerFile) || existsSync(adminWranglerFile);
+        if (hasExistingMain) {
+            console.log('  ⚠️  [EN] Existing main account configuration detected.');
+            console.log('  ⚠️  [KO] 기존 main 계정 설정이 이미 존재합니다.\n');
+            console.log('  1) Add a new multi-account (keep existing main) / 새 멀티 계정 추가 (기존 main 설정 유지) [Default]');
+            console.log('  2) Overwrite existing main account / 기존 main 계정 덮어쓰기 (주의)');
+            console.log('  [EN] Choose option (1/2) [Default: 1]');
+            console.log('  [KO] 옵션을 선택하세요 (1/2) [기본값: 1]');
+            const accMode = await ask('  > ');
+            if (accMode.trim() !== '2') {
+                isMultiAdd = true;
+                while (true) {
+                    console.log('\n  [EN] Enter new multi-account key (lowercase letters, numbers, hyphens; e.g., site2, blog2)');
+                    console.log('  [KO] 새 멀티 계정 키를 입력하세요 (영문 소문자/숫자/하이픈, 예: site2, blog2)');
+                    const keyInput = (await ask('  > ')).toLowerCase();
+                    if (!keyInput || keyInput === 'main' || !/^[a-z0-9][a-z0-9-_]*$/.test(keyInput)) {
+                        console.log('  ❌ [EN] Invalid key. Use lowercase letters/numbers/hyphens (cannot be "main").');
+                        console.log('  ❌ [KO] 유효하지 않은 키입니다. 영문 소문자/숫자/하이픈만 사용 가능하며 "main"은 사용할 수 없습니다.');
+                        continue;
+                    }
+                    const dupPath = resolve(ROOT, `wrangler.backup.${keyInput}.json`);
+                    if (existsSync(dupPath)) {
+                        console.log(`  ❌ [EN] Account key "${keyInput}" already exists (${dupPath}). Please choose another key.`);
+                        console.log(`  ❌ [KO] "${keyInput}" 계정이 이미 존재합니다. 다른 키를 입력해주세요.`);
+                        continue;
+                    }
+                    targetAccountKey = keyInput;
+                    break;
+                }
+                console.log(`\n  ✅ [EN] Multi-account mode active: [${targetAccountKey}] (existing main files will be preserved).`);
+                console.log(`  ✅ [KO] 멀티 계정 추가 모드 활성화: [${targetAccountKey}] (기존 main 설정은 보존됩니다).\n`);
+            }
+        }
+
         // 1. 기본 블로그 언어 선택
         console.log('  [EN] Select default blog language:');
         console.log('  [KO] 기본 블로그 언어를 선택하세요:');
@@ -376,18 +384,19 @@ async function main() {
     // ── Step 1: Configure Deployment Names (배포 프로젝트명 설정 - 전진 배치) ──
     console.log('─── Step 1/7: Configure Deployment Names (배포 프로젝트명 설정) ───');
     
-    // Attempt to parse existing deploy project names from package.json or backup
-    let defaultBlogProject = 'svelteblog';
-    let defaultAdminProject = 'svelteadmin';
-    
-    // First try from backup file
-    const backupPath = resolve(ROOT, 'wrangler.backup.json');
-    if (existsSync(backupPath)) {
-        try {
-            const data = JSON.parse(readFileSync(backupPath, 'utf-8'));
-            if (data.blogProjectName) defaultBlogProject = data.blogProjectName;
-            if (data.adminProjectName) defaultAdminProject = data.adminProjectName;
-        } catch (e) {}
+    // Attempt to parse existing deploy project names from backup (main mode only)
+    let defaultBlogProject = isMultiAdd ? `${targetAccountKey}-blog` : 'svelteblog';
+    let defaultAdminProject = isMultiAdd ? `${targetAccountKey}-admin` : 'svelteadmin';
+
+    if (!isMultiAdd) {
+        const backupPath = resolve(ROOT, 'wrangler.backup.json');
+        if (existsSync(backupPath)) {
+            try {
+                const data = JSON.parse(readFileSync(backupPath, 'utf-8'));
+                if (data.blogProjectName) defaultBlogProject = data.blogProjectName;
+                if (data.adminProjectName) defaultAdminProject = data.adminProjectName;
+            } catch (e) {}
+        }
     }
 
     let blogProjectName = defaultBlogProject;
@@ -416,18 +425,15 @@ async function main() {
         console.log(`  🚀 [KO] 기본 어드민 프로젝트명 사용: ${adminProjectName}`);
     }
 
-    // Update package.json deploy scripts
-    const pkgPath = resolve(ROOT, 'package.json');
-    if (existsSync(pkgPath)) {
-        const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
-        if (pkg.scripts) {
-            pkg.scripts['deploy:blog'] = `node scripts/sync-secrets.js apps/blog ${blogProjectName} && npm run build:blog && cd apps/blog && npx wrangler pages deploy .svelte-kit/cloudflare --project-name ${blogProjectName}`;
-            pkg.scripts['deploy:admin'] = `node scripts/sync-secrets.js apps/admin ${adminProjectName} && npm run build:admin && cd apps/admin && npx wrangler pages deploy .svelte-kit/cloudflare --project-name ${adminProjectName}`;
-            writeFileSync(pkgPath, JSON.stringify(pkg, null, 4) + '\n');
-            console.log('  [EN] Updated package.json deploy scripts (including secret sync).');
-            console.log('  [KO] package.json 배포 스크립트를 업데이트했습니다 (비밀 환경변수 동기화 포함).');
-        }
-    }
+    // Snapshot existing main wrangler.json files before multi-account temporary edits
+    const snapshotBlogWrangler = isMultiAdd && existsSync(blogWranglerFile) ? readFileSync(blogWranglerFile, 'utf-8') : null;
+    const snapshotAdminWrangler = isMultiAdd && existsSync(adminWranglerFile) ? readFileSync(adminWranglerFile, 'utf-8') : null;
+
+    let deployChoice = 'y';
+    let blogDeployUrl = `https://${blogProjectName}.pages.dev`;
+    let adminDeployUrl = `https://${adminProjectName}.pages.dev`;
+
+    try {
 
     // ── Step 2: Wrangler Login ──
     console.log('\n─── Step 2/7: Cloudflare Authentication (클라우드플레어 인증) ───');
@@ -709,15 +715,21 @@ async function main() {
 
     // ── Step 6.5: Synchronize Deploy Config into D1 Database (마이그레이션 완료 후 설정 동기화) ──
     console.log('\n─── Step 6.5: Syncing Deploy Configuration to D1 Database (데이터베이스 설정 동기화) ───');
-    const syncEnv = { ...process.env, IS_SETUP: 'true' };
+    const syncEnv = {
+        ...process.env,
+        IS_SETUP: 'true',
+        DEPLOY_CONFIG_JSON: JSON.stringify({
+            d1: resources.d1,
+            kv: resources.kv,
+            blogProjectName,
+            adminProjectName
+        })
+    };
     run(`node scripts/sync-secrets.js apps/blog ${blogProjectName}`, { cwd: ROOT, ignoreError: false, env: syncEnv });
     run(`node scripts/sync-secrets.js apps/admin ${adminProjectName}`, { cwd: ROOT, ignoreError: false, env: syncEnv });
 
     // ── Step 7: Build & Deploy to Cloudflare Pages (통합 빌드 및 배포 완료) ──
     console.log('\n─── Step 7/7: Deploy to Cloudflare Pages (클라우드플레어 배포) ───');
-    let deployChoice = 'y';
-    let blogDeployUrl = `https://${blogProjectName}.pages.dev`;
-    let adminDeployUrl = `https://${adminProjectName}.pages.dev`;
     if (isSelectMode) {
         console.log('  [EN] Deploy directly?');
         console.log('  [KO] 지금 바로 배포하시겠습니까?');
@@ -742,23 +754,43 @@ async function main() {
         console.log(adminDeployOut);
         adminDeployUrl = getRepresentativeUrl(adminDeployOut, adminProjectName);
 
-        // CFA Sync Worker 자동 확인 및 배포 (미설치 시 최초 1회 자동 배포 + 7일치 적재, 설치 시 스킵)
-        try {
-            const { syncAccounts } = await import('./sync-accounts.js');
-            const { deployCfaSyncAccount } = await import('./deploy-cfa-sync.js');
-            const accs = syncAccounts(false);
-            if (accs.main && (accs.main.cfa?.cfApiToken || accs.main.token)) {
-                await deployCfaSyncAccount('main', accs.main, { skipMigration: true });
-            }
-        } catch (e) {
-            console.log(`  ℹ [KO] CFA Sync Worker 자동 연동 건너뜀 / [EN] Skipping CFA Sync Worker auto-deploy:`, e.message);
-        }
     } else {
         console.log('  [EN] Skipping deployment. / [KO] 배포를 건너뜁니다.');
     }
 
     // Auto-save backup file after successful wrangler.json updates and migrations
-    saveBackupResources(resources, blogProjectName, adminProjectName);
+    saveBackupResources(resources, blogProjectName, adminProjectName, targetAccountKey);
+    } finally {
+        if (isMultiAdd) {
+            if (snapshotBlogWrangler !== null) writeFileSync(blogWranglerFile, snapshotBlogWrangler, 'utf-8');
+            if (snapshotAdminWrangler !== null) writeFileSync(adminWranglerFile, snapshotAdminWrangler, 'utf-8');
+            console.log('  🔄 [EN] Restored main wrangler.json files safely.');
+            console.log('  🔄 [KO] 기존 main 계정의 wrangler.json 파일을 안전하게 원복했습니다.');
+        }
+    }
+
+    // .deploy-accounts.json 자동 동기화 및 (main 모드일 때) CFA Sync Worker 자동 연동
+    try {
+        const { syncAccounts } = await import('./sync-accounts.js');
+        const accs = syncAccounts(false);
+        if (!isMultiAdd && deployChoice.toLowerCase() !== 'n') {
+            const { deployCfaSyncAccount } = await import('./deploy-cfa-sync.js');
+            if (accs.main && (accs.main.cfa?.cfApiToken || accs.main.token)) {
+                await deployCfaSyncAccount('main', accs.main, { skipMigration: true });
+            }
+        } else if (isMultiAdd) {
+            console.log(`\n  📋 [EN] Account [${targetAccountKey}] has been registered in .deploy-accounts.json.`);
+            console.log(`      Fill in "token" and "accountId" in .deploy-accounts.json to use:`);
+            console.log(`      - npm run deploy:multi -- ${targetAccountKey}`);
+            console.log(`      - npm run deploy:cfa-sync -- ${targetAccountKey}`);
+            console.log(`  📋 [KO] [${targetAccountKey}] 계정이 .deploy-accounts.json에 자동 등록되었습니다.`);
+            console.log(`      .deploy-accounts.json에 해당 계정의 token과 accountId를 입력하면 아래 명령어를 사용할 수 있습니다:`);
+            console.log(`      - npm run deploy:multi -- ${targetAccountKey}`);
+            console.log(`      - npm run deploy:cfa-sync -- ${targetAccountKey}\n`);
+        }
+    } catch (e) {
+        console.log(`  ℹ [KO] 계정 동기화/CFA Sync 자동 연동 건너뜀 / [EN] Skipping account sync/CFA Sync auto-deploy:`, e.message);
+    }
 
     console.log('\n╔══════════════════════════════════════════════════════╗');
     console.log(`║  [EN] ✅ ${isRestore ? 'Restore' : 'Setup'} & Deploy Complete!                  ║`);

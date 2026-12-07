@@ -75,17 +75,33 @@ if (!isLoggedIn) {
 
 // ── wrangler.backup.json DB Synchronizer ──
 const pkgPath = resolve(ROOT, 'package.json');
+const backupPath = resolve(ROOT, 'wrangler.backup.json');
+const accountsPath = resolve(ROOT, '.deploy-accounts.json');
 let blogProjectName = 'cf-blog';
 let adminProjectName = 'cf-admin';
 
-if (existsSync(pkgPath)) {
+if (existsSync(accountsPath)) {
+    try {
+        const accs = JSON.parse(readFileSync(accountsPath, 'utf-8'));
+        if (accs?.main?.blogProject) blogProjectName = accs.main.blogProject;
+        if (accs?.main?.adminProject) adminProjectName = accs.main.adminProject;
+    } catch (e) {}
+}
+if (existsSync(backupPath)) {
+    try {
+        const backup = JSON.parse(readFileSync(backupPath, 'utf-8'));
+        if (blogProjectName === 'cf-blog' && backup?.blogProjectName) blogProjectName = backup.blogProjectName;
+        if (adminProjectName === 'cf-admin' && backup?.adminProjectName) adminProjectName = backup.adminProjectName;
+    } catch (e) {}
+}
+if ((blogProjectName === 'cf-blog' || adminProjectName === 'cf-admin') && existsSync(pkgPath)) {
     try {
         const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
-        if (pkg.scripts?.['deploy:blog']) {
+        if (blogProjectName === 'cf-blog' && pkg.scripts?.['deploy:blog']) {
             const match = pkg.scripts['deploy:blog'].match(/--project-name\s+([^\s&]+)/);
             if (match?.[1]) blogProjectName = match[1];
         }
-        if (pkg.scripts?.['deploy:admin']) {
+        if (adminProjectName === 'cf-admin' && pkg.scripts?.['deploy:admin']) {
             const match = pkg.scripts['deploy:admin'].match(/--project-name\s+([^\s&]+)/);
             if (match?.[1]) adminProjectName = match[1];
         }
@@ -93,6 +109,8 @@ if (existsSync(pkgPath)) {
         console.warn('⚠ Failed to parse package.json for project names:', e.message);
     }
 }
+if (blogProjectName === 'cf-blog' && appPath.includes('blog')) blogProjectName = projectName;
+if (adminProjectName === 'cf-admin' && appPath.includes('admin')) adminProjectName = projectName;
 
 const blogWranglerPath = resolve(ROOT, 'apps/blog/wrangler.json');
 let d1Config = null;

@@ -37,22 +37,31 @@ export function syncAccounts(silent = false) {
     // ── 1. 기본 main 계정 추출 (wrangler.json + package.json) ──
     const blogWranglerPath = resolve(ROOT, 'apps/blog/wrangler.json');
     const adminWranglerPath = resolve(ROOT, 'apps/admin/wrangler.json');
+    const mainBackupPath = resolve(ROOT, 'wrangler.backup.json');
     const pkgPath = resolve(ROOT, 'package.json');
 
-    let defaultBlogProject = 'sveltekitblogblog';
-    let defaultAdminProject = 'sveltekitblogadmin';
-    let defaultBlogDb = { name: 'svelteblog-db', id: '' };
-    let defaultUserDb = { name: 'svelteuser-db', id: '' };
+    let defaultBlogProject = 'my-blog';
+    let defaultAdminProject = 'my-admin';
+    let defaultBlogDb = { name: 'my-blog-db', id: '' };
+    let defaultUserDb = { name: 'my-user-db', id: '' };
     let defaultKv = '';
 
-    if (existsSync(pkgPath)) {
+    if (existsSync(mainBackupPath)) {
+        try {
+            const mb = JSON.parse(readFileSync(mainBackupPath, 'utf8'));
+            if (mb.blogProjectName) defaultBlogProject = mb.blogProjectName;
+            if (mb.adminProjectName) defaultAdminProject = mb.adminProjectName;
+        } catch (e) {}
+    }
+
+    if ((defaultBlogProject === 'my-blog' || defaultAdminProject === 'my-admin') && existsSync(pkgPath)) {
         try {
             const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-            if (pkg.scripts?.['deploy:blog']) {
+            if (defaultBlogProject === 'my-blog' && pkg.scripts?.['deploy:blog']) {
                 const m = pkg.scripts['deploy:blog'].match(/--project-name\s+([^\s&]+)/);
                 if (m?.[1]) defaultBlogProject = m[1];
             }
-            if (pkg.scripts?.['deploy:admin']) {
+            if (defaultAdminProject === 'my-admin' && pkg.scripts?.['deploy:admin']) {
                 const m = pkg.scripts['deploy:admin'].match(/--project-name\s+([^\s&]+)/);
                 if (m?.[1]) defaultAdminProject = m[1];
             }
@@ -134,7 +143,7 @@ export function syncAccounts(silent = false) {
                 continue;
             }
 
-            // 계정 식별 키 생성 (예: wrangler.backup.kimteam.json -> kimteam, 또는 blogProjectName 기반)
+            // 계정 식별 키 생성 (예: wrangler.backup.site2.json -> site2, 또는 blogProjectName 기반)
             let accountKey = '';
             const matchSuffix = bFile.match(/wrangler\.backup[.-](.+)\.json$/);
             if (matchSuffix?.[1]) {
@@ -183,45 +192,6 @@ export function syncAccounts(silent = false) {
 
     // 파일 저장
     writeFileSync(configPath, JSON.stringify(updatedAccounts, null, 2), 'utf8');
-
-    // ── 3. package.json의 deploy:blog / deploy:admin 프로젝트명 자동 동기화 ──
-    if (existsSync(pkgPath) && updatedAccounts.main) {
-        try {
-            const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-            let pkgModified = false;
-            const targetBlogProj = updatedAccounts.main.blogProject;
-            const targetAdminProj = updatedAccounts.main.adminProject;
-
-            if (pkg.scripts?.['deploy:blog'] && targetBlogProj) {
-                const updated = pkg.scripts['deploy:blog']
-                    .replace(/--project-name\s+([^\s&]+)/, `--project-name ${targetBlogProj}`)
-                    .replace(/node scripts\/sync-secrets\.js apps\/blog\s+([^\s&]+)/, `node scripts/sync-secrets.js apps/blog ${targetBlogProj}`);
-                if (updated !== pkg.scripts['deploy:blog']) {
-                    pkg.scripts['deploy:blog'] = updated;
-                    pkgModified = true;
-                }
-            }
-
-            if (pkg.scripts?.['deploy:admin'] && targetAdminProj) {
-                const updated = pkg.scripts['deploy:admin']
-                    .replace(/--project-name\s+([^\s&]+)/, `--project-name ${targetAdminProj}`)
-                    .replace(/node scripts\/sync-secrets\.js apps\/admin\s+([^\s&]+)/, `node scripts/sync-secrets.js apps/admin ${targetAdminProj}`);
-                if (updated !== pkg.scripts['deploy:admin']) {
-                    pkg.scripts['deploy:admin'] = updated;
-                    pkgModified = true;
-                }
-            }
-
-            if (pkgModified) {
-                writeFileSync(pkgPath, JSON.stringify(pkg, null, 4) + '\n', 'utf8');
-                if (!silent) {
-                    console.log(`✨ [package.json] 배포 프로젝트명이 [blog: ${targetBlogProj}, admin: ${targetAdminProj}]로 자동 동기화되었습니다!`);
-                }
-            }
-        } catch (e) {
-            if (!silent) console.warn('⚠ package.json 프로젝트명 업데이트 실패:', e.message);
-        }
-    }
 
     if (!silent) {
         console.log('\n======================================================');
