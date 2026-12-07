@@ -176,7 +176,12 @@ function runCapture(cmd, opts = {}) {
         });
         return result;
     } catch (e) {
-        return e.stdout || e.stderr || '';
+        const output = e.stdout || e.stderr || '';
+        if (opts.throwOnError) {
+            if (output) console.error(output);
+            throw e;
+        }
+        return output;
     }
 }
 
@@ -428,6 +433,9 @@ async function main() {
     // Snapshot existing main wrangler.json files before multi-account temporary edits
     const snapshotBlogWrangler = isMultiAdd && existsSync(blogWranglerFile) ? readFileSync(blogWranglerFile, 'utf-8') : null;
     const snapshotAdminWrangler = isMultiAdd && existsSync(adminWranglerFile) ? readFileSync(adminWranglerFile, 'utf-8') : null;
+    const hadBlogWranglerBefore = existsSync(blogWranglerFile);
+    const hadAdminWranglerBefore = existsSync(adminWranglerFile);
+    const createdInThisRun = { d1: [], kv: [], pages: [] };
 
     let deployChoice = 'y';
     let blogDeployUrl = `https://${blogProjectName}.pages.dev`;
@@ -551,11 +559,12 @@ async function main() {
             const blogDbId = parseD1Id(blogDbOut);
             if (blogDbId) {
                 resources.d1.BLOG_DB = { name: blogDbName, id: blogDbId };
+                createdInThisRun.d1.push(blogDbName);
                 console.log(`  ✅ ${blogDbName} created: ${blogDbId}`);
             } else {
                 console.error(`\n❌ Failed to create or parse D1 database '${blogDbName}'.`);
                 console.error(`   Output from wrangler:\n${blogDbOut}`);
-                process.exit(1);
+                throw new Error(`Failed to create D1 database '${blogDbName}'`);
             }
         }
 
@@ -571,11 +580,12 @@ async function main() {
             const userDbId = parseD1Id(userDbOut);
             if (userDbId) {
                 resources.d1.USER_DB = { name: userDbName, id: userDbId };
+                createdInThisRun.d1.push(userDbName);
                 console.log(`  ✅ ${userDbName} created: ${userDbId}`);
             } else {
                 console.error(`\n❌ Failed to create or parse D1 database '${userDbName}'.`);
                 console.error(`   Output from wrangler:\n${userDbOut}`);
-                process.exit(1);
+                throw new Error(`Failed to create D1 database '${userDbName}'`);
             }
         }
 
@@ -590,6 +600,7 @@ async function main() {
             const imagesKvId = parseKVId(imagesKvOut);
             if (imagesKvId) {
                 resources.kv.IMAGES_KV = imagesKvId;
+                createdInThisRun.kv.push({ name: imagesKvName, id: imagesKvId });
                 console.log(`  ✅ ${imagesKvName} created: ${imagesKvId}`);
             }
         }
@@ -608,6 +619,7 @@ async function main() {
             console.log(`  ℹ️ [${projName}] [EN] Project already exists on Cloudflare. Syncing env variables and preparing redeploy.`);
             console.log(`  ℹ️ [${projName}] [KO] 프로젝트가 이미 Cloudflare에 존재합니다. 해당 프로젝트의 환경변수를 업데이트하고 덮어쓰기 재배포를 진행합니다.`);
         } else {
+            createdInThisRun.pages.push(projName);
             console.log(`  ✅ [${projName}] [EN] Project successfully created on Cloudflare.`);
             console.log(`  ✅ [${projName}] [KO] 프로젝트가 Cloudflare 상에 성공적으로 신규 생성되었습니다.`);
         }
@@ -744,13 +756,13 @@ async function main() {
 
         console.log(`\n  🚀 [EN] Deploying blog to ${blogProjectName}...`);
         console.log(`  🚀 [KO] 블로그 배포 중...`);
-        const blogDeployOut = runCapture(`${NPX} wrangler pages deploy .svelte-kit/cloudflare --project-name ${blogProjectName}`, { cwd: resolve(ROOT, 'apps/blog') });
+        const blogDeployOut = runCapture(`${NPX} wrangler pages deploy .svelte-kit/cloudflare --project-name ${blogProjectName}`, { cwd: resolve(ROOT, 'apps/blog'), throwOnError: true });
         console.log(blogDeployOut);
         blogDeployUrl = getRepresentativeUrl(blogDeployOut, blogProjectName);
 
         console.log(`  🚀 [EN] Deploying admin to ${adminProjectName}...`);
         console.log(`  🚀 [KO] 어드민 배포 중...`);
-        const adminDeployOut = runCapture(`${NPX} wrangler pages deploy .svelte-kit/cloudflare --project-name ${adminProjectName}`, { cwd: resolve(ROOT, 'apps/admin') });
+        const adminDeployOut = runCapture(`${NPX} wrangler pages deploy .svelte-kit/cloudflare --project-name ${adminProjectName}`, { cwd: resolve(ROOT, 'apps/admin'), throwOnError: true });
         console.log(adminDeployOut);
         adminDeployUrl = getRepresentativeUrl(adminDeployOut, adminProjectName);
 
@@ -760,6 +772,35 @@ async function main() {
 
     // Auto-save backup file after successful wrangler.json updates and migrations
     saveBackupResources(resources, blogProjectName, adminProjectName, targetAccountKey);
+    } catch (setupErr) {
+        const hasCreated = createdInThisRun.pages.length > 0 || createdInThisRun.d1.length > 0 || createdInThisRun.kv.length > 0;
+        if (!isRestore && hasCreated) {
+            console.error('\n🧹 [EN] Setup failed. Rolling back ONLY resources newly created in this run...');
+            console.error('🧹 [KO] 설치 중 오류가 발생하여 이번 실행에서 새로 생성된 리소스만 자동 삭제(롤백)합니다...');
+            for (const proj of createdInThisRun.pages) {
+                console.log(`  🗑️ Deleting Pages project: ${proj}`);
+                runCapture(`${NPX} wrangler pages project delete ${proj} -y`, { ignoreError: true });
+            }
+            for (const db of createdInThisRun.d1) {
+                console.log(`  🗑️ Deleting D1 database: ${db}`);
+                runCapture(`${NPX} wrangler d1 delete ${db} --skip-confirmation`, { ignoreError: true });
+            }
+            for (const kv of createdInThisRun.kv) {
+                console.log(`  🗑️ Deleting KV namespace: ${kv.name} (${kv.id})`);
+                runCapture(`${NPX} wrangler kv namespace delete --namespace-id ${kv.id}`, { ignoreError: true });
+            }
+            if (!isMultiAdd) {
+                if (!hadBlogWranglerBefore && existsSync(blogWranglerFile)) {
+                    try { unlinkSync(blogWranglerFile); } catch (e) {}
+                }
+                if (!hadAdminWranglerBefore && existsSync(adminWranglerFile)) {
+                    try { unlinkSync(adminWranglerFile); } catch (e) {}
+                }
+            }
+            console.log('  ✅ [EN] Rollback of newly created resources completed.');
+            console.log('  ✅ [KO] 신규 생성 리소스 롤백이 완료되었습니다.\n');
+        }
+        throw setupErr;
     } finally {
         if (isMultiAdd) {
             if (snapshotBlogWrangler !== null) writeFileSync(blogWranglerFile, snapshotBlogWrangler, 'utf-8');
