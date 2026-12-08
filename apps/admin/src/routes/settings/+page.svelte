@@ -722,6 +722,22 @@
                             <div class="w-14 h-7 bg-blue-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-400 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-blue-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-blue-600"></div>
                         </label>
                     </div>
+
+                    <div class="form-group flex items-center justify-between p-5 bg-cyan-50 border-2 border-cyan-200 rounded-xl shadow-sm mt-4">
+                        <div class="flex-1 pr-6">
+                            <span class="font-bold text-cyan-900 block text-lg mb-1 flex items-center gap-2">
+                                🌐 {t('admin.settings.cfa_host_filter_title', { default: 'CFA 서브도메인 포함 전체 집계' })}
+                            </span>
+                            <span class="text-sm text-cyan-800 block leading-relaxed font-medium">
+                                {t('admin.settings.cfa_host_filter_desc', { default: '기본값(OFF)은 설정된 사이트 URL(siteUrl) 호스트의 방문 통계만 집계합니다. 켜면 같은 Site Tag를 공유하는 모든 서브도메인을 함께 집계하고 대시보드에 호스트별 요약을 표시합니다.' })}
+                            </span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                            <input type="checkbox" name="cfa_host_filter" value="all" class="sr-only peer"
+                                checked={data.settings.cfa_host_filter === 'all'}>
+                            <div class="w-14 h-7 bg-cyan-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-400 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-cyan-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-600"></div>
+                        </label>
+                    </div>
                 </div>
             </section>
 

@@ -21,9 +21,9 @@ import { runGa4Report, runGa4BatchReport, getGa4AccessToken } from '$lib/server/
 import { runAdsenseReport, getAdsenseAccessToken, type AdSenseConfig } from '$lib/server/adsense';
 
 type CFDetailItem = { name: string; views: number; visitors: number };
-type CFDetailName = 'pages' | 'referrers' | 'countries' | 'devices' | 'browsers' | 'os';
+type CFDetailName = 'pages' | 'referrers' | 'countries' | 'devices' | 'browsers' | 'os' | 'hosts';
 
-const CF_DETAIL_NAMES: CFDetailName[] = ['pages', 'referrers', 'countries', 'devices', 'browsers', 'os'];
+const CF_DETAIL_NAMES: CFDetailName[] = ['pages', 'referrers', 'countries', 'devices', 'browsers', 'os', 'hosts'];
 
 function aggregateCfDetails(rows: any[]): Record<CFDetailName, CFDetailItem[]> {
     const totals = Object.fromEntries(CF_DETAIL_NAMES.map(name => [name, new Map<string, CFDetailItem>()])) as Record<CFDetailName, Map<string, CFDetailItem>>;
@@ -61,6 +61,7 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
         const { results: settingsResults } = await db.prepare('SELECT key, value FROM blog_settings').all();
         let limitPosts = 5, limitComments = 10, limitGuestbooks = 5;
         let siteTimezone = 'UTC';
+        let cfaHostFilter: 'site_only' | 'all' = 'site_only';
 
         if (settingsResults) {
             for (const row of settingsResults as any[]) {
@@ -68,6 +69,7 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
                 if (row.key === 'dashboard_recent_comments')   limitComments   = parseInt(row.value, 10) || 10;
                 if (row.key === 'dashboard_recent_guestbooks') limitGuestbooks = parseInt(row.value, 10) || 5;
                 if (row.key === 'timezone' && row.value?.trim()) siteTimezone   = row.value.trim();
+                if (row.key === 'cfa_host_filter' && row.value === 'all') cfaHostFilter = 'all';
             }
         }
 
@@ -210,6 +212,7 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
             devices: CFDetailItem[];
             browsers: CFDetailItem[];
             os: CFDetailItem[];
+            hosts: CFDetailItem[];
             today?: Record<CFDetailName, CFDetailItem[]>;
             days7?: Record<CFDetailName, CFDetailItem[]>;
             byDate?: Record<string, Record<CFDetailName, CFDetailItem[]>>;
@@ -387,6 +390,7 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
             isGa4Configured,
             analyticsData: { trafficData, sourceData },
             cfDetails,
+            cfaHostFilter,
             cfSync: cfSyncState ? {
                 initializedAt: cfSyncState.initialized_at,
                 lastSyncedAt: cfSyncState.last_synced_at,
@@ -423,6 +427,7 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
                 sourceData: { rows: [] }
             },
             cfDetails: null,
+            cfaHostFilter: 'site_only',
             cfSync: null,
             analyticsError: '통계 데이터를 불러오는 중 일시적인 오류가 발생했습니다.',
             ga4Data: { trafficData: { rows: [] }, sourceData: { rows: [] } },

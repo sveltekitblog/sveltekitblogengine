@@ -48,13 +48,14 @@ export const load: PageServerLoad = async ({ locals }) => {
             board_hub_url: 'https://hub.sveltekitblog.com',
             board_api_key: '',
             board_auto_syndicate: 'true',
-            tag_page_noindex: 'true'
+            tag_page_noindex: 'true',
+            cfa_host_filter: 'site_only'
         };
 
         // Override with DB values
         if (settingsResults) {
             for (const row of settingsResults as any[]) {
-                if (row.key in settings || row.key === 'enable_ip_logging' || row.key === 'enable_email_login' || row.key === 'enable_cdn_cache' || row.key === 'cdn_cache_ttl' || row.key === 'timezone' || row.key === 'board_hub_url' || row.key === 'board_api_key' || row.key === 'board_auto_syndicate' || row.key === 'tag_page_noindex') {
+                if (row.key in settings || row.key === 'enable_ip_logging' || row.key === 'enable_email_login' || row.key === 'enable_cdn_cache' || row.key === 'cdn_cache_ttl' || row.key === 'timezone' || row.key === 'board_hub_url' || row.key === 'board_api_key' || row.key === 'board_auto_syndicate' || row.key === 'tag_page_noindex' || row.key === 'cfa_host_filter') {
                     settings[row.key] = row.value;
                 }
             }
@@ -114,7 +115,8 @@ export const actions: Actions = {
             'board_hub_url',
             'board_api_key',
             'board_auto_syndicate',
-            'tag_page_noindex'
+            'tag_page_noindex',
+            'cfa_host_filter'
         ];
 
         try {
@@ -130,6 +132,8 @@ export const actions: Actions = {
                     value = data.get(key) as string || '{}';
                 } else if (key === 'enable_ip_logging' || key === 'enable_email_login' || key === 'board_auto_syndicate' || key === 'tag_page_noindex') {
                     value = data.get(key) === 'true' ? 'true' : 'false';
+                } else if (key === 'cfa_host_filter') {
+                    value = data.get(key) === 'all' ? 'all' : 'site_only';
                 } else if (key === 'auth_providers') {
                     value = data.get(key) as string || '[]';
                 } else {

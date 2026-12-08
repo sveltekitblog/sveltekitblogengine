@@ -1500,6 +1500,12 @@ authorId: "admin"
     "admin.dashboard.reports.cfa_tab_paths": { "ko": "경로", "en": "Paths", "ja": "パス" },
     "admin.dashboard.reports.cfa_tab_browsers": { "ko": "브라우저", "en": "Browsers", "ja": "ブラウザ" },
     "admin.dashboard.reports.cfa_tab_devices": { "ko": "장치 유형", "en": "Device Types", "ja": "デバイスタイプ" },
+    "admin.dashboard.reports.cfa_tab_hosts": { "ko": "호스트", "en": "Hosts", "ja": "ホスト" },
+    "admin.dashboard.reports.cfa_top_hosts": { "ko": "도메인(호스트)별 방문 현황", "en": "Visits by Domain / Host", "ja": "ドメイン（ホスト）別訪問状況" },
+    "admin.dashboard.reports.col_host": { "ko": "호스트", "en": "Host", "ja": "ホスト" },
+    "admin.dashboard.reports.no_hosts": { "ko": "수집된 호스트 데이터가 아직 없습니다. (다음 CFA 동기화 시 반영됩니다.)", "en": "No host breakdown data collected yet. (Available after the next CFA sync.)", "ja": "収集されたホストデータはまだありません。（次回の CFA 同期時に反映されます。）" },
+    "admin.settings.cfa_host_filter_title": { "ko": "CFA 서브도메인 포함 전체 집계", "en": "Include Subdomains in CFA Analytics", "ja": "CFA サブドメインを含めて集計" },
+    "admin.settings.cfa_host_filter_desc": { "ko": "기본값(OFF)은 설정된 사이트 URL(siteUrl) 호스트의 방문 통계만 집계합니다. 켜면 같은 Site Tag를 공유하는 모든 서브도메인을 함께 집계하고 대시보드에 호스트별 요약을 표시합니다.", "en": "When OFF (default), CFA syncs traffic only for the configured siteUrl hostname. Turn ON to aggregate all subdomains sharing the same Site Tag and display the host breakdown on the dashboard.", "ja": "オフ（デフォルト）では設定された siteUrl のホストのみを集計します。オンにすると同じ Site Tag を共有する全サブドメインを集計し、ダッシュボードにホスト別の概要を表示します。" },
     "admin.dashboard.reports.cfa_chart_no_data": { "ko": "선택한 기간에 분석 데이터가 없습니다.", "en": "No analytics data for the selected period.", "ja": "選択した期間の分析データはありません。" },
 
     // CFA 분석 데이터 CSV 내보내기 관련 번역 키

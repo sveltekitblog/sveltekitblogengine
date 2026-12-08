@@ -5,7 +5,7 @@ interface Env {
   CF_WEB_ANALYTICS_SITE_TAG: string;
 }
 
-type DetailName = 'pages' | 'referrers' | 'countries' | 'devices' | 'browsers' | 'os';
+type DetailName = 'pages' | 'referrers' | 'countries' | 'devices' | 'browsers' | 'os' | 'hosts';
 
 interface DetailItem {
   name: string;
@@ -23,44 +23,98 @@ interface DailySnapshot {
   isExact: boolean;
 }
 
-const DETAIL_NAMES: DetailName[] = ['pages', 'referrers', 'countries', 'devices', 'browsers', 'os'];
+const DETAIL_NAMES: DetailName[] = ['pages', 'referrers', 'countries', 'devices', 'browsers', 'os', 'hosts'];
 const DETAIL_LIMIT = 10_000;
 
 /** 여러 날짜 범위를 단 1개의 GraphQL Alias 쿼리로 결합하는 쿼리 빌더 */
-function buildMultiDayRumQuery(dates: string[]): string {
+function buildMultiDayRumQuery(dates: string[], filterHost: string | null): string {
+  const hostDecl = filterHost ? ', $requestHost: String!' : '';
+  const hostFilter = filterHost ? ', requestHost: $requestHost' : '';
   const variableDecls = dates.map((_, i) => `$from_${i}: Time!, $to_${i}: Time!`).join(', ');
   const fragments = dates.map((_, i) => `
-    day_${i}_traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: 100) {
+    day_${i}_traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: 100) {
       count sum { visits } avg { sampleInterval }
     }
-    day_${i}_pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { requestPath }
     }
-    day_${i}_referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { refererHost }
     }
-    day_${i}_countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { countryName }
     }
-    day_${i}_devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { deviceType }
     }
-    day_${i}_browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { userAgentBrowser }
     }
-    day_${i}_os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+    day_${i}_os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
       count sum { visits } avg { sampleInterval } dimensions { userAgentOS }
+    }
+    day_${i}_hosts: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
+      count sum { visits } avg { sampleInterval } dimensions { requestHost }
     }
   `).join('\n');
 
   return `
-query GetMultiDayRum($accountTag: String!, $siteTag: String!, ${variableDecls}) {
+query GetMultiDayRum($accountTag: String!, $siteTag: String!${hostDecl}, ${variableDecls}) {
   viewer {
     accounts(filter: {accountTag: $accountTag}) {
       ${fragments}
     }
   }
 }`;
+}
+
+/** DB의 cfa_host_filter 및 siteUrl 설정으로 CFA 호스트 필터 범위 산출 */
+async function getCfaHostScope(db: D1Database): Promise<{ host: string | null; scopeKey: string }> {
+  try {
+    const { results } = await db
+      .prepare("SELECT key, value FROM blog_settings WHERE key IN ('cfa_host_filter', 'siteUrl')")
+      .all<{ key: string; value: string }>();
+
+    let hostFilterMode = 'site_only';
+    let rawSiteUrl = '';
+    for (const row of results || []) {
+      if (row.key === 'cfa_host_filter' && row.value === 'all') {
+        hostFilterMode = 'all';
+      } else if (row.key === 'siteUrl' && row.value) {
+        try {
+          const parsed = JSON.parse(row.value);
+          rawSiteUrl = typeof parsed === 'string' ? parsed : '';
+        } catch {
+          rawSiteUrl = String(row.value);
+        }
+      }
+    }
+
+    if (hostFilterMode === 'all') {
+      return { host: null, scopeKey: 'all' };
+    }
+
+    const trimmed = rawSiteUrl.trim();
+    if (!trimmed) {
+      return { host: null, scopeKey: 'all' };
+    }
+
+    const candidate = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : (trimmed.includes('.') ? `https://${trimmed}` : '');
+    if (!candidate) {
+      return { host: null, scopeKey: 'all' };
+    }
+
+    const hostname = new URL(candidate).hostname.trim().toLowerCase();
+    if (!hostname) {
+      return { host: null, scopeKey: 'all' };
+    }
+
+    return { host: hostname, scopeKey: `site_only:${hostname}` };
+  } catch {
+    return { host: null, scopeKey: 'all' };
+  }
 }
 
 /** DB에서 사이트 대표 시간대 조회 (기본값: UTC) */
@@ -160,13 +214,21 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function fetchMultiDaySnapshots(env: Env, dates: string[], timeZone: string): Promise<DailySnapshot[]> {
+async function fetchMultiDaySnapshots(
+  env: Env,
+  dates: string[],
+  timeZone: string,
+  filterHost: string | null
+): Promise<DailySnapshot[]> {
   if (dates.length === 0) return [];
-  const query = buildMultiDayRumQuery(dates);
+  const query = buildMultiDayRumQuery(dates, filterHost);
   const variables: Record<string, string> = {
     accountTag: env.CF_ACCOUNT_ID,
     siteTag: env.CF_WEB_ANALYTICS_SITE_TAG
   };
+  if (filterHost) {
+    variables.requestHost = filterHost;
+  }
   for (let i = 0; i < dates.length; i++) {
     const range = getSiteDayRangeUtc(dates[i], timeZone);
     variables[`from_${i}`] = range.from;
@@ -189,7 +251,8 @@ async function fetchMultiDaySnapshots(env: Env, dates: string[], timeZone: strin
 
   const dimensionKey: Record<DetailName, string> = {
     pages: 'requestPath', referrers: 'refererHost', countries: 'countryName',
-    devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS'
+    devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS',
+    hosts: 'requestHost'
   };
 
   const snapshots: DailySnapshot[] = [];
@@ -200,7 +263,7 @@ async function fetchMultiDaySnapshots(env: Env, dates: string[], timeZone: strin
       date: dateStr,
       pageViews: 0,
       visitors: 0,
-      details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [] },
+      details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [], hosts: [] },
       sampleInterval: 1,
       isExact: true
     };
@@ -252,13 +315,19 @@ async function fetchMultiDaySnapshots(env: Env, dates: string[], timeZone: strin
 async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> {
   const state = await env.BLOG_DB.prepare('SELECT initialized_at FROM cf_sync_state WHERE id = 1').first();
   const timeZone = await getSiteTimezone(env.BLOG_DB);
-  const lastTzRow = await env.BLOG_DB.prepare("SELECT value FROM blog_settings WHERE key = 'cfa_synced_timezone'").first<{ value: string }>();
+  const hostScope = await getCfaHostScope(env.BLOG_DB);
+  const [lastTzRow, lastScopeRow] = await Promise.all([
+    env.BLOG_DB.prepare("SELECT value FROM blog_settings WHERE key = 'cfa_synced_timezone'").first<{ value: string }>(),
+    env.BLOG_DB.prepare("SELECT value FROM blog_settings WHERE key = 'cfa_synced_host_scope'").first<{ value: string }>()
+  ]);
   const isTimezoneChanged = Boolean(lastTzRow && lastTzRow.value !== timeZone);
-  const bootstrap = !state || isTimezoneChanged;
-  // 최초 설치/시간대 변경 시에만 7일치, 평소에는 매 실행마다 최근 3일치(오늘+어제+그제) 동기화
+  const isScopeChanged = Boolean(lastScopeRow && lastScopeRow.value !== hostScope.scopeKey);
+  const bypassStaleGuard = isTimezoneChanged || isScopeChanged;
+  const bootstrap = !state || bypassStaleGuard;
+  // 최초 설치/시간대·호스트 범위 변경 시에만 7일치, 평소에는 매 실행마다 최근 3일치(오늘+어제+그제) 동기화
   const dates = getSiteDatesEndingToday(timeZone, bootstrap ? 7 : 3);
   const todayStr = dates[dates.length - 1];
-  const snapshots = await fetchMultiDaySnapshots(env, dates, timeZone);
+  const snapshots = await fetchMultiDaySnapshots(env, dates, timeZone, hostScope.host);
   const existingHashes = new Map<string, string>();
   const existingViews = new Map<string, number>();
   const existingExact = new Map<string, boolean>();
@@ -278,7 +347,7 @@ async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> 
   for (const snapshot of snapshots) {
     // API 빈 응답([])으로 인해 기존 정상 기록(page_views > 0)이 0으로 초기화되는 현상 차단
     const prevViews = existingViews.get(snapshot.date) || 0;
-    if (!isTimezoneChanged && prevViews > 0 && snapshot.pageViews === 0) {
+    if (!bypassStaleGuard && prevViews > 0 && snapshot.pageViews === 0) {
       console.warn(`[CFA] Empty response skipped for ${snapshot.date}: refusing to overwrite existing pageViews=${prevViews} with 0`);
       continue;
     }
@@ -286,7 +355,7 @@ async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> 
     // 이미 확정된 과거 날짜(date < today)에 정확(is_exact=1) 스냅샷이 있으면 샘플링 데이터로 덮어쓰지 않음
     // 단, 오늘(today)은 실시간 갱신이 우선이므로 샘플링 여부와 관계없이 최신 수치 반영
     const prevIsExact = existingExact.get(snapshot.date) === true;
-    if (!isTimezoneChanged && snapshot.date !== todayStr && prevIsExact && prevViews > 0 && !snapshot.isExact) {
+    if (!bypassStaleGuard && snapshot.date !== todayStr && prevIsExact && prevViews > 0 && !snapshot.isExact) {
       console.warn(`[CFA] Sampled response skipped for finalized past date ${snapshot.date}: keeping exact pageViews=${prevViews}`);
       continue;
     }
@@ -323,6 +392,10 @@ async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> 
     INSERT INTO blog_settings (key, value, updated_at) VALUES ('cfa_synced_timezone', ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
   `).bind(timeZone, now));
+  statements.push(env.BLOG_DB.prepare(`
+    INSERT INTO blog_settings (key, value, updated_at) VALUES ('cfa_synced_host_scope', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).bind(hostScope.scopeKey, now));
   await env.BLOG_DB.batch(statements);
   return { bootstrap, written };
 }

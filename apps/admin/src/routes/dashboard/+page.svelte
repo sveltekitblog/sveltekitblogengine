@@ -50,7 +50,7 @@
 
     let dimensionChartCanvas: HTMLCanvasElement | undefined = $state();
     let dimensionChart: Chart | null = null;
-    let cfaDimensionTab = $state<'referrers' | 'countries' | 'pages' | 'browsers' | 'devices'>('referrers');
+    let cfaDimensionTab = $state<'referrers' | 'countries' | 'pages' | 'browsers' | 'devices' | 'hosts'>('referrers');
 
     // CSV 내보내기 모달 관련 상태
     let isExportModalOpen = $state(false);
@@ -93,6 +93,10 @@
         }
         return data.cfDetails?.today || data.cfDetails;
     });
+
+    const hasHostBreakdown = $derived(
+        data.cfaHostFilter === 'all' || (activeCfDetails?.hosts?.length || 0) > 1
+    );
 
     let currentPeriodLabel = $derived.by(() => {
         if (cfaPeriod === "today") return data.stats?.today?.date || t('admin.dashboard.reports.period_today', { default: '오늘' });
@@ -206,6 +210,12 @@
     });
 
     $effect(() => {
+        if (!hasHostBreakdown && cfaDimensionTab === 'hosts') {
+            cfaDimensionTab = 'referrers';
+        }
+    });
+
+    $effect(() => {
         // 기간이나 디멘션 탭이 변경될 때 수평 막대 차트 실시간 갱신
         cfaPeriod;
         cfaDimensionTab;
@@ -238,7 +248,8 @@
             countries: { bg: 'rgba(16, 185, 129, 0.7)', border: '#10b981' },
             pages:     { bg: 'rgba(245, 158, 11, 0.7)', border: '#f59e0b' },
             browsers:  { bg: 'rgba(139, 92, 246, 0.7)', border: '#8b5cf6' },
-            devices:   { bg: 'rgba(236, 72, 153, 0.7)', border: '#ec4899' }
+            devices:   { bg: 'rgba(236, 72, 153, 0.7)', border: '#ec4899' },
+            hosts:     { bg: 'rgba(6, 182, 212, 0.7)', border: '#06b6d4' }
         };
         const currentStyle = tabColors[cfaDimensionTab] || tabColors.referrers;
 
@@ -869,6 +880,17 @@
                                     <Smartphone size={14} />
                                     {t('admin.dashboard.reports.cfa_tab_devices', { default: '장치 유형' })}
                                 </button>
+                                {#if hasHostBreakdown}
+                                    <button
+                                        type="button"
+                                        class="dim-tab-btn"
+                                        class:active={cfaDimensionTab === 'hosts'}
+                                        onclick={() => cfaDimensionTab = 'hosts'}
+                                    >
+                                        <Globe size={14} />
+                                        {t('admin.dashboard.reports.cfa_tab_hosts', { default: '호스트' })}
+                                    </button>
+                                {/if}
                             </div>
                         </div>
                         <div class="chart-wrapper dimension-chart-wrapper">
@@ -1022,6 +1044,73 @@
                             {/if}
                         </div>
                     </div>
+
+                    {#if hasHostBreakdown}
+                        <div class="detail-card mb-4">
+                            <h4 class="detail-title">
+                                <Globe size={18} />
+                                {t("admin.dashboard.reports.cfa_top_hosts", {
+                                    default: "도메인(호스트)별 방문 현황",
+                                })}
+                                <span class="period-badge"
+                                    >({currentPeriodLabel})</span
+                                >
+                            </h4>
+                            {#if activeCfDetails && activeCfDetails.hosts && activeCfDetails.hosts.length > 0}
+                                <div class="detail-table-wrap">
+                                    <table class="detail-table">
+                                        <thead>
+                                            <tr>
+                                                <th
+                                                    >{t(
+                                                        "admin.dashboard.reports.col_host",
+                                                        { default: "호스트" },
+                                                    )}</th
+                                                >
+                                                <th class="right"
+                                                    >{t(
+                                                        "admin.dashboard.reports.col_views",
+                                                        { default: "조회수" },
+                                                    )}</th
+                                                >
+                                                <th class="right"
+                                                    >{t(
+                                                        "admin.dashboard.reports.col_visitors",
+                                                        { default: "방문자" },
+                                                    )}</th
+                                                >
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {#each activeCfDetails.hosts.slice(0, 10) as h}
+                                                <tr>
+                                                    <td
+                                                        class="font-mono text-truncate"
+                                                        title={h.name}
+                                                        >{h.name}</td
+                                                    >
+                                                    <td
+                                                        class="right font-semibold"
+                                                        >{h.views.toLocaleString()}</td
+                                                    >
+                                                    <td class="right text-muted"
+                                                        >{h.visitors.toLocaleString()}</td
+                                                    >
+                                                </tr>
+                                            {/each}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {:else}
+                                <div class="no-data-text">
+                                    {t("admin.dashboard.reports.no_hosts", {
+                                        default:
+                                            "수집된 호스트 데이터가 아직 없습니다. (다음 CFA 동기화 시 반영됩니다.)",
+                                    })}
+                                </div>
+                            {/if}
+                        </div>
+                    {/if}
 
                     <!-- 하단 4열 요약 현황 카드 -->
                     <div class="cfa-summary-grid mb-4">
