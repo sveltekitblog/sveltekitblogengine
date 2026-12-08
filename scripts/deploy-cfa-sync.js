@@ -78,18 +78,46 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
     const effectiveAccId = accountId || acc.cfa?.accountId || acc.accountId;
     console.log(`\n📊 [${acc.name || 'CFA'}] 초회 7일치 CFA 데이터 D1 동기화 시작...`);
     try {
-        let timeZone = acc.timezone;
-        if (!timeZone) {
-            try {
-                const tzOut = execSync(`npx wrangler d1 execute ${blogDb.name} --remote --command="SELECT value FROM blog_settings WHERE key = 'timezone';" --json`, {
-                    cwd: ROOT,
-                    stdio: 'pipe',
-                    env
-                }).toString();
-                const parsed = JSON.parse(tzOut);
-                timeZone = parsed?.[0]?.results?.[0]?.value?.trim() || 'UTC';
-            } catch {
-                timeZone = 'UTC';
+        let timeZone = acc.timezone || '';
+        let hostFilterMode = 'site_only';
+        let rawSiteUrl = '';
+        try {
+            const cfgOut = execSync(`npx wrangler d1 execute ${blogDb.name} --remote --command="SELECT key, value FROM blog_settings WHERE key IN ('timezone', 'cfa_host_filter', 'siteUrl');" --json`, {
+                cwd: ROOT,
+                stdio: 'pipe',
+                env
+            }).toString();
+            const parsed = JSON.parse(cfgOut);
+            for (const row of parsed?.[0]?.results || []) {
+                if (row.key === 'timezone' && !timeZone && row.value?.trim()) timeZone = row.value.trim();
+                if (row.key === 'cfa_host_filter' && row.value === 'all') hostFilterMode = 'all';
+                if (row.key === 'siteUrl' && row.value) {
+                    try {
+                        const p = JSON.parse(row.value);
+                        rawSiteUrl = typeof p === 'string' ? p : '';
+                    } catch {
+                        rawSiteUrl = String(row.value);
+                    }
+                }
+            }
+        } catch {}
+        if (!timeZone) timeZone = 'UTC';
+
+        let filterHost = null;
+        let scopeKey = 'all';
+        if (hostFilterMode !== 'all') {
+            const trimmed = rawSiteUrl.trim();
+            const candidate = /^https?:\/\//i.test(trimmed)
+                ? trimmed
+                : (trimmed.includes('.') ? `https://${trimmed}` : '');
+            if (candidate) {
+                try {
+                    const hostname = new URL(candidate).hostname.trim().toLowerCase();
+                    if (hostname) {
+                        filterHost = hostname;
+                        scopeKey = `site_only:${hostname}`;
+                    }
+                } catch {}
             }
         }
 
@@ -119,29 +147,34 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
             return { from: fromUtc.toISOString(), to: (toUtc > now ? now : toUtc).toISOString() };
         };
 
-        const query = `query GetDailyRum($accountTag: String!, $siteTag: String!, $from: Time!, $to: Time!) {
+        const hostDecl = filterHost ? ', $requestHost: String!' : '';
+        const hostFilter = filterHost ? ', requestHost: $requestHost' : '';
+        const query = `query GetDailyRum($accountTag: String!, $siteTag: String!${hostDecl}, $from: Time!, $to: Time!) {
           viewer {
             accounts(filter: {accountTag: $accountTag}) {
-              traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 100) {
+              traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 100) {
                 count sum { visits } avg { sampleInterval }
               }
-              pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { requestPath }
               }
-              referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { refererHost }
               }
-              countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { countryName }
               }
-              devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { deviceType }
               }
-              browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { userAgentBrowser }
               }
-              os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+              os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
                 count sum { visits } avg { sampleInterval } dimensions { userAgentOS }
+              }
+              hosts: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 1000) {
+                count sum { visits } avg { sampleInterval } dimensions { requestHost }
               }
             }
           }
@@ -150,18 +183,24 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
         const byDate = new Map();
         const dimensionMap = {
             pages: 'requestPath', referrers: 'refererHost', countries: 'countryName',
-            devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS'
+            devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS',
+            hosts: 'requestHost'
         };
 
         await Promise.all(dates.map(async (date) => {
             const { from, to } = getSiteDayRangeUtc(date);
+            const variables = { accountTag: effectiveAccId, siteTag, from, to };
+            if (filterHost) variables.requestHost = filterHost;
             const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfaToken}` },
-                body: JSON.stringify({ query, variables: { accountTag: effectiveAccId, siteTag, from, to } })
+                body: JSON.stringify({ query, variables })
             });
             if (!res.ok) return;
             const payload = await res.json();
+            if (payload.errors?.length) {
+                console.warn('[CFA init] GraphQL errors:', payload.errors.map((e) => e.message).join(', '));
+            }
             const data = payload.data?.viewer?.accounts?.[0];
             if (!data) return;
 
@@ -169,7 +208,7 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
                 date,
                 pageViews: 0,
                 visitors: 0,
-                details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [] },
+                details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [], hosts: [] },
                 sampleInterval: 1,
                 isExact: 1
             };
@@ -179,8 +218,10 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
             }
             for (const [dimKey, field] of Object.entries(dimensionMap)) {
                 for (const row of data[dimKey] || []) {
+                    const rawName = String(row.dimensions?.[field] ?? '').trim();
+                    const fallback = dimKey === 'referrers' ? 'Direct / None' : 'Unknown';
                     snapshot.details[dimKey].push({
-                        name: String(row.dimensions?.[field] ?? (dimKey === 'referrers' ? 'Direct / None' : 'Unknown')).trim(),
+                        name: rawName || fallback,
                         views: Number(row.count) || 0,
                         visitors: Number(row.sum?.visits) || 0,
                         sampleInterval: Number(row.avg?.sampleInterval) || 1
@@ -210,6 +251,8 @@ export async function syncInitialDataToD1(acc, blogDb, siteTag, cfaToken, env, a
         }
 
         sqlStatements.push(`INSERT INTO cf_sync_state (id, initialized_at, last_synced_at, last_error) VALUES (1, '${now}', '${now}', NULL) ON CONFLICT(id) DO UPDATE SET last_synced_at = excluded.last_synced_at, last_error = NULL;`);
+        sqlStatements.push(`INSERT INTO blog_settings (key, value, updated_at) VALUES ('cfa_synced_timezone', '${timeZone.replace(/'/g, "''")}', '${now}') ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;`);
+        sqlStatements.push(`INSERT INTO blog_settings (key, value, updated_at) VALUES ('cfa_synced_host_scope', '${scopeKey.replace(/'/g, "''")}', '${now}') ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;`);
 
         const tempSqlPath = resolve(ROOT, `.cfa-init-${Date.now()}.sql`);
         writeFileSync(tempSqlPath, sqlStatements.join('\n'), 'utf8');
