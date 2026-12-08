@@ -43,6 +43,12 @@ export const GET: RequestHandler = async ({ platform, url, params, locals }) => 
         const siteUrl = (/^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : url.origin).replace(/\/+$/, '');
 
         const dbDefaultLang = locals.dbDefaultLang || 'ko';
+        if (params.lang) {
+            const validLangs = Array.isArray(locals.languages) ? locals.languages : [];
+            if (validLangs.length > 0 && !validLangs.some((l: any) => l.code === params.lang)) {
+                return new Response('Not Found', { status: 404 });
+            }
+        }
         const lang = params.lang || dbDefaultLang;
 
         const getLocalized = (val: any) => {

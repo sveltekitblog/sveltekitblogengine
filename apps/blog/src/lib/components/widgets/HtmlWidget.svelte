@@ -29,6 +29,7 @@
     );
     const effectiveUseShadowDom = $derived(isAdSense ? false : useShadowDom);
     const shouldSuppressAds = $derived.by(() => {
+        if (page.status >= 400 || page.error) return true;
         if (page.data?.seo?.noindex) return true;
         const pathname = page.url?.pathname || "";
         return /(^|\/)(guestbook|login|profile)(\/|$)|(^|\/)tags(\/|$)/i.test(pathname);

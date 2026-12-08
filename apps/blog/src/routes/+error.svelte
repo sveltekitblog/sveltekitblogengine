@@ -24,6 +24,7 @@
 
 <svelte:head>
     <title>{status === 404 ? "404 Not Found" : "Error"} - {$t("blog.error.server_error_title", { default: "Error" })}</title>
+    <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <div class="error-wrapper">

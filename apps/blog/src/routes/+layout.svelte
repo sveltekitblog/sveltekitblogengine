@@ -230,10 +230,11 @@
     const safeTopMargin = $derived(headerConfig.safeTopMargin || "0px");
     const safeTopMarginMobile = $derived(headerConfig.safeTopMarginMobile || "0px");
 
-    const langPrefix = $derived(page.params.lang ? `/${page.params.lang}` : "");
+    const langPrefix = $derived(lang && lang !== dbDefaultLang ? `/${lang}` : "");
 
-    // noindex 또는 비콘텐츠 화면(/guestbook, /tags, /login, /profile)에서는 AdSense 광고 스크립트만 제외
+    // noindex, 에러(4xx/5xx) 또는 비콘텐츠 화면(/guestbook, /tags, /login, /profile)에서는 AdSense 광고 스크립트만 제외
     const shouldSuppressAds = $derived.by(() => {
+        if (page.status >= 400 || page.error) return true;
         if (seo?.noindex) return true;
         const pathname = page.url?.pathname || "";
         return /(^|\/)(guestbook|login|profile)(\/|$)|(^|\/)tags(\/|$)/i.test(pathname);
@@ -354,7 +355,7 @@
     {/if}
 
     <!-- 범용 페이지용 전역 Hreflang 자동 생성 (하드코딩 배제, DB 활성화 언어 연동) -->
-    {#if !seo?.noindex && !seo?.alternates && data.languages && data.languages.length > 0}
+    {#if page.status < 400 && !page.error && !seo?.noindex && !seo?.alternates && data.languages && data.languages.length > 0}
         {@const dbDefaultLang = data.dbDefaultLang || 'ko'}
         {@const allLangs = data.languages.map(l => l.code)}
         {@const langRegex = new RegExp(`^\\/(${allLangs.join('|')})(\\/|$)`)}

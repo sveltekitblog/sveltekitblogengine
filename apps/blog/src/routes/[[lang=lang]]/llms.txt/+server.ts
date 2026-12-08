@@ -52,6 +52,9 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
     const dbDefaultLang = locals.dbDefaultLang || 'ko';
     const db = locals.db;
     const languages: Array<{ code: string; name: string; is_default: number }> = locals.languages || [];
+    if (params.lang && languages.length > 0 && !languages.some((l) => l.code === params.lang)) {
+        return new Response('Not Found', { status: 404 });
+    }
 
     // URL 파라미터(/en/llms.txt) 또는 쿼리스트링(?lang=en)에서 요청 언어 확인
     const requestedLang = params.lang || url.searchParams.get('lang');
