@@ -17,11 +17,11 @@
 
 <script lang="ts">
     import { page } from "$app/stores";
-    import { localizePath } from "$lib/utils";
+    import { localizePath, getValidLangParam } from "$lib/utils";
 
     let { tags, config = {}, cardFontSize }: { tags: string[]; config?: any; cardFontSize?: string } = $props();
 
-    const getLocalizedUrl = (path: string) => localizePath(path, $page.params.lang);
+    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
 
     let currentPage = $state(1);
 

@@ -17,6 +17,17 @@
 
 export { formatDate, sanitizeHtml } from '@blog/shared/utils';
 
+export function getValidLangParam(
+    paramLang?: string | null,
+    languages?: Array<{ code: string }> | null
+): string | undefined {
+    if (!paramLang) return undefined;
+    if (Array.isArray(languages) && languages.length > 0) {
+        return languages.some((l) => l.code === paramLang) ? paramLang : undefined;
+    }
+    return paramLang;
+}
+
 export function localizePath(path: string, lang?: string | null): string {
     if (!lang) return path;
     return path.startsWith('/') ? `/${lang}${path === '/' ? '' : path}` : `/${lang}/${path}`;

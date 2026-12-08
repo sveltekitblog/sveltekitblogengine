@@ -19,7 +19,7 @@
     import type { Layout, LayoutWidget } from "$lib/types";
     import { t } from "$lib/i18n";
     import { page } from "$app/stores";
-    import { parseWidgetConfig, extractDeviceConfig } from "$lib/utils";
+    import { parseWidgetConfig, extractDeviceConfig, getValidLangParam } from "$lib/utils";
     import RecentPostsWidget from "./widgets/RecentPostsWidget.svelte";
     import CategoryList from "./widgets/CategoryList.svelte";
     import PopularPostsWidget from "./widgets/PopularPostsWidget.svelte";
@@ -71,7 +71,7 @@
 
     // ─── 데이터 처리 ──────────────────────────────────────────────────
     const dbDefaultLang = $derived($page.data.dbDefaultLang || "ko");
-    const lang = $derived($page.params.lang || $page.data.lang || dbDefaultLang);
+    const lang = $derived(getValidLangParam($page.params.lang, $page.data.languages) || $page.data.lang || dbDefaultLang);
     // 본문(PostContent) 위젯은 데스크톱/모바일 구분 없이 전체 페이지에서 단 하나만 존재해야 합니다.
     // 디자인 에디터에서 데스크톱과 모바일용으로 각각 저장된 PostContent가 둘 다 렌더링되어
     // 동일 포스트 목록 및 SEO 메타가 2벌 중복 출력되는 애드센스 정책 위반 결함을 원천 방지합니다.

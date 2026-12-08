@@ -17,12 +17,12 @@
 
 <script lang="ts">
     import { page } from "$app/stores";
-    import { localizePath } from "$lib/utils";
+    import { localizePath, getValidLangParam } from "$lib/utils";
     let { categories, config }: { categories: any[]; config?: any } = $props();
 
     const showPostCount = $derived(config?.showPostCount ?? true);
 
-    const getLocalizedUrl = (path: string) => localizePath(path, $page.params.lang);
+    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
 </script>
 
 <ul class="category-list-widget widget-categories-list" data-widget-list="categories">

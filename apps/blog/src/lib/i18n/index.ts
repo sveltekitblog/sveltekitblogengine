@@ -18,14 +18,15 @@
 import { page } from '$app/stores';
 import { derived } from 'svelte/store';
 import { createTranslator, type TranslationKey } from '@blog/shared/i18n';
+import { getValidLangParam } from '$lib/utils';
 
 export const t = derived(page, ($page) => {
     const i18nData = $page.data.i18n || {};
     const dictionary = i18nData.dictionary || $page.data.settings?.ui_dictionary || {};
     const dbDefaultLang = i18nData.dbDefaultLang || $page.data.dbDefaultLang || 'ko';
     
-    // URL 기반 다국어 지원: $page.params.lang을 우선으로 하고, 없을 경우 i18nData.lang 적용
-    const activeLang = $page.params.lang || i18nData.lang || dbDefaultLang;
+    // URL 기반 다국어 지원: DB 등록 언어에 해당하는 $page.params.lang만 우선 사용하고, 없을 경우 i18nData.lang 적용
+    const activeLang = getValidLangParam($page.params.lang, $page.data.languages) || i18nData.lang || dbDefaultLang;
 
     return (key: TranslationKey | string, vars?: Record<string, string>) => {
         const translate = createTranslator(activeLang, dbDefaultLang, dictionary);

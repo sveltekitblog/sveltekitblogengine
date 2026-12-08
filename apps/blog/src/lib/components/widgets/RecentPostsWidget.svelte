@@ -18,11 +18,11 @@
 <!-- RecentPostsWidget.svelte -->
 <script lang="ts">
     import type { Post } from "$lib/types";
-    import { formatDate, localizePath } from "$lib/utils";
+    import { formatDate, localizePath, getValidLangParam } from "$lib/utils";
     import { page } from "$app/stores";
     let { posts }: { posts: Post[] } = $props();
 
-    const getLocalizedUrl = (path: string) => localizePath(path, $page.params.lang);
+    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
 </script>
 
 <ul class="recent-posts-widget widget-posts-list" data-widget-list="recent-posts">

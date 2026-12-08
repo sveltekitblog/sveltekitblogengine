@@ -18,11 +18,12 @@
 <script lang="ts">
     import { t } from "$lib/i18n";
     import { page } from "$app/stores";
+    import { getValidLangParam } from "$lib/utils";
 
     let { guestbooks = [] }: { guestbooks: any[] } = $props();
 
     const dbDefaultLang = $derived($page.data.dbDefaultLang || "ko");
-    const lang = $derived($page.params.lang || $page.data.lang || dbDefaultLang);
+    const lang = $derived(getValidLangParam($page.params.lang, $page.data.languages) || $page.data.lang || dbDefaultLang);
 </script>
 
 <div class="recent-guestbooks-widget">

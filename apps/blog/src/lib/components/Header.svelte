@@ -31,6 +31,7 @@
     import DynamicBgRenderer from "./DynamicBgRenderer.svelte";
     import { page } from "$app/stores";
     import { t } from "$lib/i18n";
+    import { getValidLangParam } from "$lib/utils";
     import { getContrastTextColor } from "@blog/shared/utils";
     import {
         normalizeBackground,
@@ -287,7 +288,8 @@
         }
     });
 
-    let langPrefix = $derived($page.params.lang ? `/${$page.params.lang}` : "");
+    const validLangParam = $derived(getValidLangParam($page.params.lang, $page.data.languages));
+    let langPrefix = $derived(validLangParam ? `/${validLangParam}` : "");
 
     function isBareExternalDomain(rawUrl: string): boolean {
         if (!rawUrl || rawUrl.startsWith("/") || rawUrl.startsWith("#") || rawUrl.startsWith("?")) return false;

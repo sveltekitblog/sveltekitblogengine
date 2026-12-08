@@ -20,7 +20,7 @@
     import PostCard from "$lib/components/PostCard.svelte";
     import { page as pageStore } from "$app/stores";
     import { t } from "$lib/i18n";
-    import { localizePath, parseWidgetConfig, extractDeviceConfig } from "$lib/utils";
+    import { localizePath, parseWidgetConfig, extractDeviceConfig, getValidLangParam } from "$lib/utils";
 
     let {
         data,
@@ -46,7 +46,7 @@
         paginationStyle: "default",
     };
 
-    const getLocalizedUrl = (path: string) => localizePath(path, $pageStore.params.lang);
+    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($pageStore.params.lang, $pageStore.data.languages));
 
     // Find PostContent widget
     let dWidget = $derived(

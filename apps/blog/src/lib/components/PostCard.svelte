@@ -17,7 +17,7 @@
 
 <script lang="ts">
     import type { Post } from "$lib/types";
-    import { formatDate, localizePath } from "$lib/utils";
+    import { formatDate, localizePath, getValidLangParam } from "$lib/utils";
     import { page } from "$app/stores";
     import { t } from "$lib/i18n";
 
@@ -97,7 +97,7 @@
     let optimalWidth = 480;
     let optimalHeight = 270;
 
-    const getLocalizedUrl = (path: string) => localizePath(path, $page.params.lang);
+    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
 
     // Svelte 5 룬(derived)으로 LCP 대상 여부를 스크립트 단에서 안전하게 연산
     const columns = $derived(Number(dConfig.columns) || 3);
