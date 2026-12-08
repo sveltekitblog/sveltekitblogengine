@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ locals }) => {
         throw redirect(302, '/login');
     }
     return {
-        user
+        user,
+        seo: { noindex: true }
     };
 };

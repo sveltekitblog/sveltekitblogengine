@@ -20,6 +20,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
     return {
         enabledProviders: locals.enabledProviders || [],
-        enableEmailLogin: locals.enableEmailLogin !== false
+        enableEmailLogin: locals.enableEmailLogin !== false,
+        seo: { noindex: true }
     };
 };
