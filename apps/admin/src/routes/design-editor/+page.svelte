@@ -609,7 +609,7 @@
         untrack(
             () =>
                 data.settings.global_css ||
-                "/* Global Post Styles */\n.post-content {\n  line-height: 1.8;\n  color: var(--text-color);\n}",
+                ".post-content {\n  line-height: 1.8;\n  color: var(--text-color);\n}",
         ),
     );
 

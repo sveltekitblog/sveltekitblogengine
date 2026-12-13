@@ -947,7 +947,6 @@
         --mobile-header-overlay-opacity: {normalizedHeaderBg.mobile
         ?.overlayOpacity ?? normalizedHeaderBg.overlayOpacity};
 
-        /* 데스크탑 및 가변 디자인 패딩/간격 */
         --logo-padding-top: {currentLogoPadding.top}px;
         --logo-padding-right: {currentLogoPadding.right}px;
         --logo-padding-bottom: {currentLogoPadding.bottom}px;
@@ -957,7 +956,6 @@
         --nav-padding-bottom: {currentNavPadding.bottom}px;
         --nav-padding-left: {currentNavPadding.left}px;
 
-        /* 모바일 디자인 패딩/간격 */
         --mobile-logo-padding-top: {baseHeader.mobile?.logoPadding?.top ??
         baseHeader.logoPadding?.top ??
         0}px;

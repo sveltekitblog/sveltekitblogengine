@@ -911,7 +911,6 @@
                 'var(--primary-color)'};
                 --nav-hover-bg: {getBgValue(headerConfig.navHoverBackground) ||
                 'rgba(0,0,0,0.05)'};
-                /* 스크롤 가변 디자인 패딩/간격 연동 */
                 --logo-padding-top: {isScrolled
                 ? (headerConfig.scrolledLogoPadding?.top ??
                   headerConfig.logoPadding?.top ??
