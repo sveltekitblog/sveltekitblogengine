@@ -1500,7 +1500,7 @@ authorId: "admin"
     "admin.theme.preview_recent_comments_placeholder": { "ko": "여기에 최근 댓글 목록이 표시됩니다.", "en": "Recent comments list will be displayed here.", "ja": "ここに最近のコメント一覧が表示されます。" },
     "admin.theme.preview_recent_guestbooks_placeholder": { "ko": "여기에 최근 방명록 목록이 표시됩니다.", "en": "Recent guestbook list will be displayed here.", "ja": "ここに最近のゲストブック一覧が表示されます。" },
     "admin.editor.is_animated": { "ko": "움직이는 이미지(GIF/WebP) 원본 유지", "en": "Keep original animated image (GIF/WebP)", "ja": "動く画像 (GIF/WebP) のオリジナルを維持" },
-    "admin.editor.max_images_warning": { "ko": "이미지는 한 번에 최대 5개까지만 업로드할 수 있어, 처음 선택한 5개의 파일만 등록됩니다.", "en": "Only up to 5 images can be uploaded at once. Only the first 5 selected files will be registered.", "ja": "一度にアップロードできる画像は最大5枚までです。最初の5ファイルのみが登録されます。" },
+    "admin.editor.max_images_warning": { "ko": "이미지는 한 번에 최대 10개까지만 업로드할 수 있어, 처음 선택한 10개의 파일만 등록됩니다.", "en": "Only up to 10 images can be uploaded at once. Only the first 10 selected files will be registered.", "ja": "一度にアップロードできる画像は最大10枚までです。最初の10ファイルのみが登録されます。" },
     "admin.editor.select_image": { "ko": "이미지 선택", "en": "Select Image", "ja": "画像を選択" },
 
     "admin.theme.max_width_hint": { "ko": "블로그 레이아웃(헤더/본문/푸터)의 최대 너비를 설정합니다. (기본값: 1200px)", "en": "Set the maximum width of the blog layout (header/body/footer). (Default: 1200px)", "ja": "ブログレイアウト（ヘッダー/本文/フッター）の最大幅を設定します。（デフォルト：1200px）" },
@@ -1688,7 +1688,36 @@ authorId: "admin"
     "admin.settings.unified_api_key_notice_title": { "ko": "통합 API Key 연동 안내", "en": "Unified API Key Guide", "ja": "統合API Key連携案内" },
     "admin.settings.unified_api_key_notice_1":   { "ko": "에서 발급받은 통합 API Key 1개로 포스트 허브 송출과 디자인·커스텀 JS 공유(designs.sveltekitblog.com)를 별도 로그인 없이 모두 이용할 수 있습니다.", "en": " provides a single unified API Key that works for both Hub post syndication and Design/Custom JS sharing (designs.sveltekitblog.com) without logging in separately.", "ja": " で発行された統合API Key 1つだけで、Hub投稿配信とデザイン・カスタムJS共有（designs.sveltekitblog.com）を別途ログインなしにすべて利用できます。" },
     "admin.settings.unified_api_key_notice_2":   { "ko": "일일 공유 한도를 높이거나 디자인 플랫폼 웹에서 직접 관리·댓글을 작성하려면 ", "en": "To raise daily share limits or manage posts and comment directly on the web, sign in on ", "ja": "1日の共有上限を増やす、またはWeb上で直接管理・コメント作成を行う場合は、" },
-    "admin.settings.unified_api_key_notice_2_suffix": { "ko": "에 소셜 로그인 후 API Key를 계정에 연동해 주세요. (선택 사항)", "en": " and link your API Key to your account. (Optional)", "ja": " でソーシャルログイン後にAPI Keyをアカウントへ連携してください。（任意）" }
+    "admin.settings.unified_api_key_notice_2_suffix": { "ko": "에 소셜 로그인 후 API Key를 계정에 연동해 주세요. (선택 사항)", "en": " and link your API Key to your account. (Optional)", "ja": " でソーシャルログイン後にAPI Keyをアカウントへ連携してください。（任意）" },
+
+    // 미디어 프레임 & 이미지 캐러셀 번역 키
+    "admin.editor.insert_mode_label": { "ko": "삽입 방식", "en": "Insert Mode", "ja": "挿入方式" },
+    "admin.editor.insert_mode_single": { "ko": "개별 이미지로 삽입", "en": "Insert Individually", "ja": "個別画像として挿入" },
+    "admin.editor.insert_mode_carousel": { "ko": "캐러셀(슬라이드)로 삽입", "en": "Insert as Carousel", "ja": "カルーセル（スライド）で挿入" },
+    "admin.editor.carousel_align_fixed_hint": { "ko": "캐러셀 모드는 중앙 정렬로 고정됩니다.", "en": "Carousel mode is fixed to center alignment.", "ja": "カルーセルモードは中央揃えに固定されます。" },
+    "admin.editor.carousel_caption_placeholder": { "ko": "캐러셀 아래에 표시될 공통 설명", "en": "Shared description displayed below the carousel", "ja": "カルーセルの下に表示される共通説明" },
+    "admin.editor.carousel_link_hint": { "ko": "입력한 링크가 이 캐러셀의 모든 슬라이드에 적용됩니다. (삽입 후 편집에서 개별 변경 가능)", "en": "The link will be applied to all slides. (Editable per slide after insertion)", "ja": "入力したリンクはこのカルーセルの全スライドに適用されます。（挿入後の編集で個別変更可能）" },
+    "admin.editor.inline_caption_placeholder": { "ko": "이미지 설명 입력 (선택사항)", "en": "Add an image caption (optional)", "ja": "画像の説明を入力（任意）" },
+    "admin.editor.carousel_inline_caption_placeholder": { "ko": "캐러셀 설명 입력 (선택사항)", "en": "Add a carousel caption (optional)", "ja": "カルーセルの説明を入力（任意）" },
+    "admin.editor.frame_edit": { "ko": "설정", "en": "Edit", "ja": "設定" },
+    "admin.editor.frame_delete": { "ko": "삭제", "en": "Delete", "ja": "削除" },
+    "admin.editor.carousel_edit_title": { "ko": "캐러셀 설정 편집", "en": "Edit Carousel Settings", "ja": "カルーセル設定の編集" },
+    "admin.editor.carousel_delete_all": { "ko": "🗑️ 캐러셀 전체 삭제", "en": "🗑️ Delete Entire Carousel", "ja": "🗑️ カルーセル全体を削除" },
+    "admin.editor.carousel_confirm_delete": { "ko": "캐러셀과 포함된 모든 이미지를 삭제하시겠습니까?\n서버에서도 삭제됩니다.", "en": "Delete this carousel and all its images?\nThey will also be deleted from the server.", "ja": "このカルーセルと含まれるすべての画像を削除しますか？\nサーバーからも削除されます。" },
+    "admin.editor.carousel_slide_link": { "ko": "슬라이드 링크 URL", "en": "Slide Link URL", "ja": "スライドリンクURL" },
+    "admin.editor.carousel_no_slides_warning": { "ko": "최소 1장 이상의 이미지가 필요합니다. 모두 지우려면 '캐러셀 전체 삭제'를 사용하세요.", "en": "At least 1 image is required. Use 'Delete Entire Carousel' to remove all.", "ja": "最低1枚以上の画像が必要です。すべて削除するには「カルーセル全体を削除」を使用してください。" },
+    "admin.editor.carousel_select_slide_hint": { "ko": "위 썸네일을 클릭해 각 사진의 설명과 링크를 개별 설정할 수 있습니다. (현재 편집: #{index})", "en": "Click a thumbnail above to edit caption & link per slide. (Editing #{index})", "ja": "上のサムネイルをクリックして、スライドごとに説明とリンクを個別設定できます。（編集中: #{index}）" },
+    "admin.editor.carousel_slide_caption": { "ko": "슬라이드 설명 (선택사항)", "en": "Slide Caption (optional)", "ja": "スライド説明（任意）" },
+    "admin.editor.carousel_apply_link_all": { "ko": "모든 사진에 같은 링크 적용", "en": "Apply link to all slides", "ja": "すべての画像に同じリンクを適用" },
+    "admin.editor.carousel_applied_link_all": { "ko": "전체 적용됨", "en": "Applied to all", "ja": "すべてに適用済み" },
+    "admin.editor.featured_set": { "ko": "대표", "en": "Cover", "ja": "代表" },
+    "admin.editor.featured_active": { "ko": "대표", "en": "Cover", "ja": "代表" },
+    "admin.posts.form.featured_image_label": { "ko": "대표 이미지 (리스트 카드 썸네일)", "en": "Featured Image (List Card Thumbnail)", "ja": "代表画像（一覧カードサムネイル）" },
+    "admin.posts.form.featured_image_auto_single": { "ko": "이미지가 1장일 때는 자동으로 대표 이미지로 적용됩니다.", "en": "Automatically selected when there is only 1 image.", "ja": "画像が1枚の場合は自動的に代表画像として適用されます。" },
+    "admin.posts.form.featured_image_auto_hint": { "ko": "선택하지 않으면 본문의 첫 번째 이미지가 자동 노출됩니다.", "en": "Defaults to the first image in the post if not selected.", "ja": "未選択の場合は本文の最初の画像が自動表示されます。" },
+    "admin.posts.form.featured_image_reset": { "ko": "자동(첫 번째)으로 복귀", "en": "Reset to Auto (First)", "ja": "自動（1枚目）に戻す" },
+    "admin.posts.form.featured_badge": { "ko": "대표", "en": "Cover", "ja": "代表" },
+    "admin.posts.form.featured_badge_auto": { "ko": "자동", "en": "Auto", "ja": "自動" }
 
 };
 

@@ -25,6 +25,9 @@
     import type { SubmitFunction } from "./$types";
     import { t } from "$lib/i18n.svelte";
     import { processContentHtml } from "$lib/utils/contentProcessor";
+    import { extractContentImageUrls } from "$lib/utils/carouselHtml";
+    import { hydratePreviewCarousels } from "$lib/utils/carouselPreview";
+    import "$lib/styles/carousel-preview.css";
     import { utcIsoToZonedLocalInput, zonedLocalInputToUtcIso, extractHubPlainText, HUB_MIN_CONTENT_LENGTH } from "@blog/shared";
 
     let { data } = $props();
@@ -50,6 +53,13 @@
         return extractHubPlainText(raw, curr.contentType || "html").length;
     });
 
+    let activeContentImages = $derived.by(() => {
+        const curr = translationsData[activeLang];
+        if (!curr) return [];
+        const raw = curr.contentType === "markdown" ? (curr.contentMarkdown || "") : (curr.content || "");
+        return extractContentImageUrls(raw, curr.contentType || "html");
+    });
+
         // Initialize blank data for each language
     $effect(() => {
         if (data.languages && Object.keys(translationsData).length === 0) {
@@ -72,6 +82,7 @@
                     contentType: "html",
                     contentMarkdown: "",
                     thumbnailFit: "cover",
+                    featuredImage: "",
                     submitToBoard: false,
                     hubCategory: ""
                 };
@@ -101,14 +112,13 @@
     const TIPTAP_SAFE_STYLE_PROPS = new Set(["color", "background-color", "font-size", "text-align"]);
     function hasUnsupportedCustomHtml(html: string): boolean {
         if (!html) return false;
-        const withoutYoutube = html.replace(
-            /<div[^>]*data-youtube-video[^>]*>[\s\S]*?<\/div>/gi,
-            ""
-        );
-        if (/<\/?(table|thead|tbody|tr|th|td|div|section|article|style|script|details|summary|iframe)[^>]*>/i.test(withoutYoutube)) {
+        const withoutSupportedBlocks = html
+            .replace(/<div[^>]*data-youtube-video[^>]*>[\s\S]*?<\/div>/gi, "")
+            .replace(/<div[^>]*data-skbe-carousel[^>]*>[\s\S]*?<\/div>/gi, "");
+        if (/<\/?(table|thead|tbody|tr|th|td|div|section|article|style|script|details|summary|iframe)[^>]*>/i.test(withoutSupportedBlocks)) {
             return true;
         }
-        const styleMatches = withoutYoutube.matchAll(/style\s*=\s*["']([^"']+)["']/gi);
+        const styleMatches = withoutSupportedBlocks.matchAll(/style\s*=\s*["']([^"']+)["']/gi);
         for (const m of styleMatches) {
             const decls = m[1].split(";").map((s) => s.trim()).filter(Boolean);
             for (const decl of decls) {
@@ -165,8 +175,16 @@
     }
 
     let markdownEditorRef = $state<any>(null);
+    let previewModeEl = $state<HTMLElement | null>(null);
     let sessionUploadedKeys = new Set<string>();
     let isSubmitting = false;
+
+    $effect(() => {
+        const _content = translationsData[activeLang]?.content;
+        const _mode = mode;
+        if (_mode !== "preview" || !previewModeEl) return;
+        return hydratePreviewCarousels(previewModeEl);
+    });
 
     function handleUploadedKeys(keys: string[]) {
         for (const k of keys) {
@@ -420,6 +438,8 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                 bind:excerpt={translationsData[activeLang].excerpt}
                 bind:tags={translationsData[activeLang].tags}
                 bind:thumbnailFit={translationsData[activeLang].thumbnailFit}
+                bind:featuredImage={translationsData[activeLang].featuredImage}
+                contentImages={activeContentImages}
                 bind:submitToBoard={translationsData[activeLang].submitToBoard}
                 bind:hubCategory={translationsData[activeLang].hubCategory}
                 status={translationsData[activeLang].status}
@@ -466,6 +486,8 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                             bind:excerpt={translationsData[activeLang].excerpt}
                             bind:tags={translationsData[activeLang].tags}
                             bind:thumbnailFit={translationsData[activeLang].thumbnailFit}
+                            bind:featuredImage={translationsData[activeLang].featuredImage}
+                            contentImages={activeContentImages}
                             bind:submitToBoard={translationsData[activeLang].submitToBoard}
                             bind:hubCategory={translationsData[activeLang].hubCategory}
                             status={translationsData[activeLang].status}
@@ -538,6 +560,7 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                         bind:slug={translationsData[activeLang].slug}
                         lang={activeLang}
                         bind:saveOriginal={saveOriginal}
+                        bind:featuredImage={translationsData[activeLang].featuredImage}
                         onUploadedKeys={handleUploadedKeys}
                     />
                 {/if}
@@ -551,7 +574,7 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                 {/if}
 
                 {#if mode === "preview"}
-                    <div class="preview-mode prose max-w-none p-4 board">
+                    <div bind:this={previewModeEl} class="preview-mode prose max-w-none p-4 board">
                         {@html processContentHtml(translationsData[activeLang].content)}
                     </div>
                 {/if}

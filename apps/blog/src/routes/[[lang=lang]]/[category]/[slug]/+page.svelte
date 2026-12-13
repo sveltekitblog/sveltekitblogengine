@@ -29,6 +29,8 @@
     import { formatDate } from "$lib/utils";
     import SeoHead from "$lib/components/SeoHead.svelte";
     import { t } from "$lib/i18n";
+    import { hydrateCarousels } from "$lib/utils/carouselHydrator";
+    import "$lib/styles/carousel.css";
 
     let { data }: { data: PageData } = $props();
     let post = $derived(data.post);
@@ -117,8 +119,13 @@
     function handleContentClick(event: MouseEvent) {
         const target = event.target as HTMLElement;
 
-        // 1. Handle Image Click
-        if (target.tagName === "IMG" && target.hasAttribute("data-original")) {
+        // 1. Handle Image Click (링크가 없는 원본 보존 이미지 또는 캐러셀 이미지는 100% 확대 모달 오픈)
+        const isCarouselImg = Boolean(target.closest(".skbe-carousel"));
+        if (
+            target.tagName === "IMG" &&
+            !target.closest("a[href]") &&
+            (target.hasAttribute("data-original") || isCarouselImg)
+        ) {
             const img = target as HTMLImageElement;
             modalImageUrl = img.getAttribute("data-original") || img.src;
             modalImageAlt = img.alt || "";
@@ -210,6 +217,12 @@
                 }, 150);
             });
         }
+    });
+
+    $effect(() => {
+        const _content = post?.content;
+        if (!postContentEl || !_content) return;
+        return hydrateCarousels(postContentEl);
     });
 
     $effect(() => {
@@ -800,7 +813,7 @@
 
     :global(.post-content figure) {
         display: table;
-        margin: 2rem auto;
+        margin: 1.25rem auto;
         text-align: center;
     }
     :global(.post-content figure img) {
@@ -809,11 +822,12 @@
     :global(.post-content figcaption) {
         display: table-caption;
         caption-side: bottom;
-        margin-top: 0;
-        font-size: 0.82rem;
+        margin-top: 0.45rem;
+        font-size: 0.84rem !important;
+        line-height: 1.45 !important;
         color: #9ca3af;
         font-style: normal;
-        font-weight: 600;
+        font-weight: 500;
         text-align: center;
         letter-spacing: 0.01em;
     }
@@ -1033,6 +1047,10 @@
         /* Wider images: allow up to full container width */
         :global(.post-content img) {
             margin: 1.25rem 0;
+        }
+        :global(.post-content figure img),
+        :global(.post-content .skbe-carousel img) {
+            margin: 0;
         }
 
         /* Table cells: allow wrapping in very narrow cells */

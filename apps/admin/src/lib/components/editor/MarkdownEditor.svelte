@@ -37,6 +37,9 @@
     } from "lucide-svelte";
     import ImageUploadModal from "$lib/components/editor/ImageUploadModal.svelte";
     import FileUploadModal from "$lib/components/editor/FileUploadModal.svelte";
+    import { buildCarouselHtml, sanitizeHref } from "$lib/utils/carouselHtml";
+    import { hydratePreviewCarousels } from "$lib/utils/carouselPreview";
+    import "$lib/styles/carousel-preview.css";
 
     // Props matching Svelte 5 bindables
     interface Props {
@@ -86,6 +89,7 @@
 
     // Textarea Reference for Cursor Insertion
     let textareaEl = $state<HTMLTextAreaElement | null>(null);
+    let previewPanelEl = $state<HTMLElement | null>(null);
 
     // Custom YAML Parser
     function parseFrontMatter(text: string) {
@@ -224,6 +228,13 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
         updatePreview();
     });
 
+    $effect(() => {
+        const _html = htmlContent;
+        const _mode = viewMode;
+        if ((_mode !== "split" && _mode !== "preview") || !previewPanelEl) return;
+        return hydratePreviewCarousels(previewPanelEl);
+    });
+
     function updatePreview() {
         if (!parseMarkdownFn) return;
         const parsed = parseFrontMatter(rawText);
@@ -286,11 +297,53 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
 
     // Image upload handler
     function handleImageInsert(
-        imagesData: Array<{ url: string; originalUrl?: string | null; alt?: string }>,
+        imagesData: Array<{
+            url: string;
+            originalUrl?: string | null;
+            alt?: string;
+            caption?: string | null;
+            linkUrl?: string | null;
+            linkTargetBlank?: boolean;
+        }>,
         caption: string,
         alignment: string,
-        linkConfig?: { url: string; targetBlank: boolean } | null
+        linkConfig?: { url: string; targetBlank: boolean } | null,
+        insertMode: "single" | "carousel" = "single",
     ) {
+        if (insertMode === "carousel" && imagesData.length >= 2) {
+            const carouselHtml = buildCarouselHtml(
+                imagesData.map((img) => {
+                    const rawLink = img.linkUrl !== undefined ? img.linkUrl : linkConfig?.url;
+                    const safeHref = rawLink ? sanitizeHref(rawLink) : null;
+                    const isBlank =
+                        img.linkUrl !== undefined
+                            ? Boolean(img.linkTargetBlank)
+                            : Boolean(linkConfig?.targetBlank);
+                    return {
+                        src: img.url,
+                        alt: img.alt || "",
+                        originalUrl: img.originalUrl || null,
+                        caption: img.caption !== undefined ? (img.caption || null) : (caption || null),
+                        linkUrl: safeHref,
+                        linkTarget: safeHref && isBlank ? "_blank" : null,
+                    };
+                }),
+                { align: "center" },
+            );
+            if (carouselHtml) {
+                const start = textareaEl ? textareaEl.selectionStart : rawText.length;
+                const beforeText = rawText.slice(0, start);
+                const prefix =
+                    beforeText.length === 0 || beforeText.endsWith("\n\n")
+                        ? ""
+                        : beforeText.endsWith("\n")
+                          ? "\n"
+                          : "\n\n";
+                insertAtCursor(`${prefix}${carouselHtml}\n\n`);
+            }
+            return;
+        }
+
         let textToInsert = "";
         imagesData.forEach((img) => {
             // Standard markdown image with custom data tags for caption/alignment preserving
@@ -450,7 +503,7 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
 
         <!-- HTML Preview Panel -->
         {#if viewMode === "split" || viewMode === "preview"}
-            <div class="preview-panel prose max-w-none p-6">
+            <div bind:this={previewPanelEl} class="preview-panel prose max-w-none p-6">
                 <!-- Render compiled HTML safely -->
                 {@html htmlContent}
             </div>
@@ -617,6 +670,11 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
         border-radius: 6px;
         margin: 1.5rem auto;
         display: block;
+    }
+
+    :global(.preview-panel figure img),
+    :global(.preview-panel .skbe-carousel img) {
+        margin: 0;
     }
 
     :global(.preview-panel figure) {

@@ -19,6 +19,7 @@ import type { PageServerLoad, Actions } from './$types';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { parseMarkdown } from '$lib/utils/markdown';
 import { processContentHtml } from '$lib/utils/contentProcessor';
+import { escapeHtmlAttr, resolveFeaturedImage, unescapeHtmlAttr } from '$lib/utils/carouselHtml';
 import { isValidHubCategory, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
 
 // Helper: Extract first image src or YouTube thumbnail from HTML content
@@ -39,12 +40,37 @@ function extractFirstImageSrc(html: string): string | undefined {
     return undefined;
 }
 
-// Helper: Strip <figure> wrappers to get raw <img> or <iframe> for editor parsing
+// Helper: Strip <figure> wrappers while preserving <figcaption> and figure alignment on <img>
 function stripFigureWrapper(html: string): string {
     if (!html) return '';
-    return html.replace(/<figure[^>]*>([\s\S]*?)<\/figure>/gi, (match, innerContent) => {
-        // Strip out any <figcaption> tags inside the figure
-        const contentWithoutCaption = innerContent.replace(/<figcaption[^>]*>[\s\S]*?<\/figcaption>/gi, '').trim();
+    return html.replace(/<figure([^>]*)>([\s\S]*?)<\/figure>/gi, (match, figureAttrs, innerContent) => {
+        const figcaptionMatch = innerContent.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
+        const captionText = figcaptionMatch
+            ? unescapeHtmlAttr(figcaptionMatch[1].replace(/<[^>]*>/g, '')).trim()
+            : '';
+        const alignMatch = (figureAttrs || '').match(/data-align\s*=\s*["']([^"']+)["']/i);
+        const figureAlign = alignMatch ? alignMatch[1].trim() : '';
+
+        let contentWithoutCaption = innerContent.replace(/<figcaption[^>]*>[\s\S]*?<\/figcaption>/gi, '').trim();
+
+        if (captionText || figureAlign) {
+            contentWithoutCaption = contentWithoutCaption.replace(/<img\b([^>]*?)(\s*\/?)>/i, (_imgMatch, attrs, closing) => {
+                let nextAttrs = attrs || '';
+                if (captionText) {
+                    const escaped = escapeHtmlAttr(captionText);
+                    if (/data-caption\s*=\s*["'][^"']*["']/i.test(nextAttrs)) {
+                        nextAttrs = nextAttrs.replace(/data-caption\s*=\s*["'][^"']*["']/i, `data-caption="${escaped}"`);
+                    } else {
+                        nextAttrs += ` data-caption="${escaped}"`;
+                    }
+                }
+                if (figureAlign && !/data-align\s*=\s*["'][^"']*["']/i.test(nextAttrs)) {
+                    nextAttrs += ` data-align="${escapeHtmlAttr(figureAlign)}"`;
+                }
+                return `<img${nextAttrs}${closing}>`;
+            });
+        }
+
         return contentWithoutCaption;
     });
 }
@@ -172,7 +198,7 @@ export const actions: Actions = {
                 const author_id = item.authorId || item.author_id || defaultAuthorId;
                 const lang = item.lang || 'ko';
                 const tagsJson = Array.isArray(item.tags) ? JSON.stringify(item.tags) : JSON.stringify(item.tags ? item.tags.split(',').map((t:string)=>t.trim()) : []);
-                const featured_image = extractFirstImageSrc(content) || '';
+                const featured_image = resolveFeaturedImage(item.featuredImage ?? item.featured_image, content, extractFirstImageSrc(content));
                 const thumbnail_fit = item.thumbnailFit || item.thumbnail_fit || 'cover';
                 const groupId = item.translation_group_id;
 

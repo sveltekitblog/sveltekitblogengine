@@ -33,6 +33,17 @@
         }
     }
 
+    function portalToBody(node: HTMLElement) {
+        document.body.appendChild(node);
+        return {
+            destroy() {
+                if (node.parentNode) {
+                    node.parentNode.removeChild(node);
+                }
+            }
+        };
+    }
+
     $effect(() => {
         if (isOpen) {
             document.body.style.overflow = 'hidden';
@@ -51,6 +62,7 @@
 {#if isOpen}
     <div 
         class="modal-backdrop"
+        use:portalToBody
         onclick={handleBackdropClick}
         role="dialog"
         aria-modal="true"
@@ -116,6 +128,9 @@
     }
 
     .image-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         max-width: 95vw;
         max-height: 95vh;
         padding: 1rem;

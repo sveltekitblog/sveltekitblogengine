@@ -43,9 +43,17 @@
         Upload as UploadIcon,
         Paperclip,
     } from "lucide-svelte";
+    import { NodeSelection, TextSelection } from "@tiptap/pm/state";
     import ImageUploadModal from "$lib/components/editor/ImageUploadModal.svelte";
     import ImageEditModal from "$lib/components/editor/ImageEditModal.svelte";
+    import CarouselEditModal from "$lib/components/editor/CarouselEditModal.svelte";
     import FileUploadModal from "$lib/components/editor/FileUploadModal.svelte";
+    import type { CarouselSlide } from "$lib/utils/carouselHtml";
+    import { createImageCarouselExtension } from "$lib/components/editor/extensions/imageCarousel";
+    import {
+        createFrameCaptionBar,
+        isMediaFrameControlEvent,
+    } from "$lib/components/editor/extensions/mediaFrameHelper";
 
     // Props
     interface Props {
@@ -54,8 +62,10 @@
         slug?: string;
         lang: string;
         saveOriginal?: boolean;
+        featuredImage?: string;
         placeholder?: string;
         onUploadedKeys?: (keys: string[]) => void;
+        onDirty?: () => void;
     }
 
     let {
@@ -64,8 +74,10 @@
         slug = $bindable("new-post"),
         lang,
         saveOriginal = $bindable(false),
+        featuredImage = $bindable(""),
         placeholder = "",
         onUploadedKeys,
+        onDirty,
     }: Props = $props();
 
     const textColors = [
@@ -104,6 +116,14 @@
         linkUrl?: string;
         linkTargetBlank?: boolean;
     }>({ pos: 0, src: "", caption: "", alignment: "center", linkUrl: "", linkTargetBlank: false });
+
+    // Carousel edit modal state
+    let showCarouselEditModal = $state(false);
+    let editingCarousel = $state<{
+        pos: number;
+        slides: CarouselSlide[];
+        caption: string;
+    }>({ pos: 0, slides: [], caption: "" });
 
     let activeColorPalette = $state<
         "text" | "highlight" | "heading" | "fontSize" | null
@@ -290,55 +310,264 @@
                 return ({
                     node,
                     getPos,
+                    editor: nodeEditor,
                 }: {
                     node: any;
-                    getPos: () => number;
+                    getPos: () => number | undefined;
+                    editor: any;
                 }) => {
+                    let currentNode = node;
+
                     const wrapper = document.createElement("div");
-                    wrapper.classList.add("editor-image-block");
-                    const align = node.attrs["data-align"] || "center";
-                    wrapper.dataset.align = align;
+                    wrapper.classList.add(
+                        "skbe-media-frame",
+                        "skbe-media-frame--single",
+                    );
+                    wrapper.dataset.align =
+                        currentNode.attrs["data-align"] || "center";
 
-                    const img = document.createElement("img");
-                    img.src = node.attrs.src || "";
-                    if (node.attrs.alt) img.alt = node.attrs.alt;
-                    wrapper.appendChild(img);
+                    const toolbar = document.createElement("div");
+                    toolbar.classList.add("skbe-frame-toolbar");
 
-                    const caption = node.attrs["data-caption"];
-                    if (caption) {
-                        const cap = document.createElement("div");
-                        cap.classList.add("editor-image-caption");
-                        cap.textContent = caption;
-                        wrapper.appendChild(cap);
-                    }
+                    const linkBadge = document.createElement("span");
+                    linkBadge.classList.add("skbe-frame-badge", "is-link");
+                    linkBadge.textContent = "🔗";
 
-                    // Click to open edit modal
-                    wrapper.style.cursor = "pointer";
-                    wrapper.addEventListener("click", (e) => {
+                    const featuredBtn = document.createElement("button");
+                    featuredBtn.type = "button";
+                    featuredBtn.classList.add("skbe-frame-btn", "skbe-frame-featured-btn");
+                    featuredBtn.addEventListener("click", (e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        toggleFeaturedImage(currentNode.attrs.src || "");
+                    });
 
+                    const editBtn = document.createElement("button");
+                    editBtn.type = "button";
+                    editBtn.classList.add("skbe-frame-btn");
+                    editBtn.textContent = `⚙️ ${t("admin.editor.frame_edit", { default: "설정" })}`;
+                    editBtn.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         const pos = getPos();
-                        let linkUrl = "";
-                        let linkTargetBlank = false;
-
-                        const innerNode = editor?.state.doc.nodeAt(pos);
-                        if (innerNode) {
-                            linkUrl = innerNode.attrs["data-link-url"] || "";
-                            linkTargetBlank = innerNode.attrs["data-link-target"] === "_blank";
-                        }
-
+                        if (typeof pos !== "number") return;
+                        const innerNode =
+                            nodeEditor?.state?.doc?.nodeAt(pos) || currentNode;
                         openImageEditModal({
-                            pos: pos,
-                            src: node.attrs.src || "",
-                            caption: node.attrs["data-caption"] || "",
-                            alignment: node.attrs["data-align"] || "center",
-                            linkUrl,
-                            linkTargetBlank,
+                            pos,
+                            src: innerNode.attrs.src || "",
+                            caption: innerNode.attrs["data-caption"] || "",
+                            alignment: innerNode.attrs["data-align"] || "center",
+                            linkUrl: innerNode.attrs["data-link-url"] || "",
+                            linkTargetBlank:
+                                innerNode.attrs["data-link-target"] === "_blank",
                         });
                     });
 
-                    return { dom: wrapper };
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.type = "button";
+                    deleteBtn.classList.add("skbe-frame-btn", "is-danger");
+                    deleteBtn.textContent = `🗑️ ${t("admin.editor.frame_delete", { default: "삭제" })}`;
+                    deleteBtn.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const pos = getPos();
+                        if (typeof pos !== "number") return;
+                        const innerNode =
+                            nodeEditor?.state?.doc?.nodeAt(pos) || currentNode;
+                        if (
+                            confirm(
+                                t("admin.editor.confirm_delete", {
+                                    default:
+                                        "이미지를 삭제하시겠습니까?\n서버에서도 삭제됩니다.",
+                                }),
+                            )
+                        ) {
+                            deleteSingleImageAt(
+                                pos,
+                                innerNode.attrs.src || "",
+                                innerNode.attrs["data-original"] || null,
+                            );
+                        }
+                    });
+
+                    toolbar.appendChild(linkBadge);
+                    toolbar.appendChild(featuredBtn);
+                    toolbar.appendChild(editBtn);
+                    toolbar.appendChild(deleteBtn);
+                    wrapper.appendChild(toolbar);
+
+                    const stage = document.createElement("div");
+                    stage.classList.add("skbe-single-editor-stage");
+                    const img = document.createElement("img");
+                    stage.appendChild(img);
+                    stage.addEventListener("dblclick", (e) => {
+                        if (isMediaFrameControlEvent(e)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const pos = getPos();
+                        if (typeof pos !== "number") return;
+                        const innerNode =
+                            nodeEditor?.state?.doc?.nodeAt(pos) || currentNode;
+                        openImageEditModal({
+                            pos,
+                            src: innerNode.attrs.src || "",
+                            caption: innerNode.attrs["data-caption"] || "",
+                            alignment: innerNode.attrs["data-align"] || "center",
+                            linkUrl: innerNode.attrs["data-link-url"] || "",
+                            linkTargetBlank:
+                                innerNode.attrs["data-link-target"] === "_blank",
+                        });
+                    });
+                    wrapper.appendChild(stage);
+
+                    const captionBar = createFrameCaptionBar({
+                        initialCaption: currentNode.attrs["data-caption"] || "",
+                        placeholder: t("admin.editor.inline_caption_placeholder", {
+                            default: "이미지 설명 입력 (선택사항)",
+                        }),
+                        emptyAttrValue: null,
+                        captionAttrName: "data-caption",
+                        editor: nodeEditor,
+                        getPos,
+                        getLatestNode: () => currentNode,
+                    });
+                    wrapper.appendChild(captionBar.dom);
+
+                    const syncVisuals = () => {
+                        wrapper.dataset.align =
+                            currentNode.attrs["data-align"] || "center";
+                        const srcVal = currentNode.attrs.src || "";
+                        img.src = srcVal;
+                        if (currentNode.attrs.alt) {
+                            img.alt = currentNode.attrs.alt;
+                        } else {
+                            img.removeAttribute("alt");
+                        }
+                        featuredBtn.dataset.src = srcVal;
+                        const isFeat = Boolean(
+                            srcVal && (featuredImage || "").trim() === srcVal,
+                        );
+                        featuredBtn.classList.toggle("is-featured", isFeat);
+                        featuredBtn.textContent = isFeat
+                            ? `⭐ ${t("admin.editor.featured_active", { default: "대표" })}`
+                            : `☆ ${t("admin.editor.featured_set", { default: "대표" })}`;
+
+                        const linkUrl =
+                            currentNode.attrs["data-link-url"] || "";
+                        if (linkUrl) {
+                            linkBadge.style.display = "inline-flex";
+                            linkBadge.title = linkUrl;
+                        } else {
+                            linkBadge.style.display = "none";
+                        }
+                    };
+
+                    syncVisuals();
+
+                    return {
+                        dom: wrapper,
+                        update(updatedNode: any) {
+                            if (updatedNode.type !== currentNode.type) {
+                                return false;
+                            }
+                            currentNode = updatedNode;
+                            syncVisuals();
+                            captionBar.syncCaption(
+                                updatedNode.attrs["data-caption"] || "",
+                            );
+                            return true;
+                        },
+                        stopEvent(event: Event) {
+                            return isMediaFrameControlEvent(event);
+                        },
+                        ignoreMutation() {
+                            return true;
+                        },
+                    };
+                };
+            },
+        });
+
+        const ImageCarousel = createImageCarouselExtension({
+            onOpenEdit: (info) => openCarouselEditModal(info),
+            onDeleteRequest: (pos, slides) => {
+                if (
+                    confirm(
+                        t("admin.editor.carousel_confirm_delete", {
+                            default:
+                                "캐러셀과 포함된 모든 이미지를 삭제하시겠습니까?\n서버에서도 삭제됩니다.",
+                        }),
+                    )
+                ) {
+                    deleteCarouselAt(pos, slides);
+                }
+            },
+            getFeaturedImage: () => (featuredImage || "").trim(),
+            onToggleFeatured: (src) => toggleFeaturedImage(src),
+            featuredLabel: t("admin.editor.featured_set", { default: "대표" }),
+            featuredActiveLabel: t("admin.editor.featured_active", { default: "대표" }),
+            captionPlaceholder: t(
+                "admin.editor.carousel_inline_caption_placeholder",
+                { default: "캐러셀 설명 입력 (선택사항)" },
+            ),
+            editLabel: t("admin.editor.frame_edit", { default: "설정" }),
+            deleteLabel: t("admin.editor.frame_delete", { default: "삭제" }),
+        });
+
+        // 미디어 프레임 바로 다음 문단 맨 앞에서 Backspace 시 2단계 선택 안전장치
+        const MediaFrameKeymap = Extension.create({
+            name: "mediaFrameKeymap",
+            addKeyboardShortcuts() {
+                return {
+                    Backspace: ({ editor: keyEditor }: { editor: any }) => {
+                        const { state } = keyEditor;
+                        const { selection } = state;
+                        if (!selection.empty) return false;
+
+                        const resolvedFrom = selection.$from;
+                        if (!resolvedFrom.parent.isTextblock || resolvedFrom.parentOffset !== 0) {
+                            return false;
+                        }
+                        if (resolvedFrom.depth !== 1) return false;
+
+                        const idx = resolvedFrom.index(0);
+                        if (idx <= 0) return false;
+
+                        const prevNode = state.doc.child(idx - 1);
+                        if (
+                            prevNode.type.name !== "image" &&
+                            prevNode.type.name !== "imageCarousel"
+                        ) {
+                            return false;
+                        }
+
+                        const blockStart = resolvedFrom.before(1);
+                        const blockEnd = resolvedFrom.after(1);
+                        const prevPos = blockStart - prevNode.nodeSize;
+                        const tr = state.tr;
+
+                        // 프레임과 다음 본문 사이 빈 문단에서 Backspace 시 빈 줄만 정리
+                        if (resolvedFrom.parent.content.size === 0) {
+                            const nextNode =
+                                blockEnd < state.doc.content.size
+                                    ? state.doc.nodeAt(blockEnd)
+                                    : null;
+                            if (nextNode && nextNode.isTextblock) {
+                                tr.delete(blockStart, blockEnd);
+                                tr.setSelection(
+                                    TextSelection.create(tr.doc, blockStart + 1),
+                                );
+                                keyEditor.view.dispatch(tr.scrollIntoView());
+                                return true;
+                            }
+                        }
+
+                        // 그 외 경우 즉시 삭제하지 않고 앞선 미디어 프레임을 1단계 선택
+                        tr.setSelection(NodeSelection.create(tr.doc, prevPos));
+                        keyEditor.view.dispatch(tr.scrollIntoView());
+                        return true;
+                    },
                 };
             },
         });
@@ -354,6 +583,7 @@
                         openOnClick: false,
                     },
                 }),
+                ImageCarousel,
                 CustomImage.configure({
                     inline: false,
                     allowBase64: true,
@@ -374,6 +604,7 @@
                 FontSize,
                 Color,
                 Highlight.configure({ multicolor: true }),
+                MediaFrameKeymap,
             ],
             content: preprocessHtmlForEditor(content),
             editorProps: {
@@ -385,6 +616,7 @@
                 const newHtml = postprocessHtmlFromEditor(editor.getHTML());
                 lastInjectedHtml = preprocessHtmlForEditor(newHtml);
                 content = newHtml;
+                onDirty?.();
             },
         });
 
@@ -424,6 +656,36 @@
         }
     });
 
+    function toggleFeaturedImage(src: string) {
+        const clean = (src || "").trim();
+        if (!clean) return;
+        featuredImage = (featuredImage || "").trim() === clean ? "" : clean;
+    }
+
+    function syncFeaturedButtons() {
+        if (!editorElement) return;
+        const feat = (featuredImage || "").trim();
+        const activeText = `⭐ ${t("admin.editor.featured_active", { default: "대표" })}`;
+        const idleText = `☆ ${t("admin.editor.featured_set", { default: "대표" })}`;
+        const buttons = editorElement.querySelectorAll<HTMLButtonElement>(
+            ".skbe-frame-featured-btn",
+        );
+        buttons.forEach((btn) => {
+            const btnSrc = (btn.dataset.src || "").trim();
+            const isFeat = Boolean(feat && btnSrc && btnSrc === feat);
+            btn.classList.toggle("is-featured", isFeat);
+            btn.textContent = isFeat ? activeText : idleText;
+        });
+    }
+
+    $effect(() => {
+        const _feat = featuredImage;
+        const _editor = editor;
+        if (_editor) {
+            syncFeaturedButtons();
+        }
+    });
+
     onDestroy(() => {
         if (editor) {
             editor.destroy();
@@ -437,6 +699,10 @@
             editor.state.doc.descendants((node: any) => {
                 if (node.type.name === "image") {
                     count++;
+                } else if (node.type.name === "imageCarousel") {
+                    count += Array.isArray(node.attrs?.slides)
+                        ? node.attrs.slides.length
+                        : 0;
                 }
                 return true;
             });
@@ -449,27 +715,105 @@
         showImageModal = true;
     }
 
+    function insertBlockNodesCleanly(nodesToInsert: Array<Record<string, any>>) {
+        if (!editor || nodesToInsert.length === 0) return;
+
+        const { state } = editor;
+        const resolvedFrom = state.selection.$from;
+        const pmNodes = nodesToInsert.map((spec) => state.schema.nodeFromJSON(spec));
+
+        if (
+            resolvedFrom.depth === 1 &&
+            resolvedFrom.parent.type.name === "paragraph" &&
+            resolvedFrom.parent.content.size === 0
+        ) {
+            const from = resolvedFrom.before(1);
+            const to = resolvedFrom.after(1);
+            const tr = state.tr.replaceWith(from, to, pmNodes);
+            const insertedSize = pmNodes.reduce((acc, n) => acc + n.nodeSize, 0);
+            const afterPos = from + insertedSize;
+            const afterNode = tr.doc.nodeAt(afterPos);
+
+            if (!afterNode || !afterNode.isTextblock) {
+                const paragraphType = state.schema.nodes.paragraph;
+                if (paragraphType) {
+                    tr.insert(afterPos, paragraphType.create());
+                }
+            }
+
+            if (tr.doc.nodeAt(afterPos)?.isTextblock) {
+                tr.setSelection(TextSelection.create(tr.doc, afterPos + 1));
+            }
+            editor.view.dispatch(tr.scrollIntoView());
+            editor.view.focus();
+            return;
+        }
+
+        editor.chain().focus().insertContent(nodesToInsert).run();
+    }
+
     function handleImageInsert(
-        imagesData: Array<{ url: string; originalUrl?: string | null; alt?: string }>,
+        imagesData: Array<{
+            url: string;
+            originalUrl?: string | null;
+            alt?: string;
+            caption?: string | null;
+            linkUrl?: string | null;
+            linkTargetBlank?: boolean;
+        }>,
         caption: string,
         alignment: string,
-        linkConfig?: { url: string; targetBlank: boolean } | null
+        linkConfig?: { url: string; targetBlank: boolean } | null,
+        insertMode: "single" | "carousel" = "single",
     ) {
-        if (editor) {
-            let chain = editor.chain().focus();
-            imagesData.forEach((img) => {
-                chain = chain.setImage({
+        if (!editor || imagesData.length === 0) return;
+
+        if (insertMode === "carousel" && imagesData.length >= 2) {
+            const slides: CarouselSlide[] = imagesData.map((img) => {
+                const rawLink = img.linkUrl !== undefined ? img.linkUrl : linkConfig?.url;
+                const cleanLink = rawLink && rawLink.trim() ? rawLink.trim() : null;
+                const isBlank =
+                    img.linkUrl !== undefined
+                        ? Boolean(img.linkTargetBlank)
+                        : Boolean(linkConfig?.targetBlank);
+                return {
                     src: img.url,
                     alt: img.alt || "",
-                    "data-original": img.originalUrl || null,
-                    "data-align": alignment || "center",
-                    "data-caption": caption || null,
-                    "data-link-url": linkConfig && linkConfig.url ? linkConfig.url : null,
-                    "data-link-target": linkConfig && linkConfig.url && linkConfig.targetBlank ? "_blank" : null,
-                } as any).enter();
+                    originalUrl: img.originalUrl || null,
+                    caption: img.caption !== undefined ? (img.caption || null) : (caption || null),
+                    linkUrl: cleanLink,
+                    linkTarget: cleanLink && isBlank ? "_blank" : null,
+                };
             });
-            chain.run();
+
+            insertBlockNodesCleanly([
+                {
+                    type: "imageCarousel",
+                    attrs: {
+                        slides,
+                        caption: "",
+                        align: "center",
+                    },
+                },
+            ]);
+            return;
         }
+
+        const imageNodes = imagesData.map((img) => ({
+            type: "image",
+            attrs: {
+                src: img.url,
+                alt: img.alt || "",
+                "data-original": img.originalUrl || null,
+                "data-align": alignment || "center",
+                "data-caption": caption || null,
+                "data-link-url": linkConfig?.url || null,
+                "data-link-target":
+                    linkConfig?.url && linkConfig?.targetBlank ? "_blank" : null,
+            },
+        }));
+
+        insertBlockNodesCleanly(imageNodes);
     }
 
     function handleFileInsert(fileData: { url: string; name: string; size: number }) {
@@ -540,31 +884,44 @@
         showImageEditModal = false;
     }
 
-    async function handleImageDelete() {
-        if (!editor) return;
-        const src = editingImage.src;
-        const pos = editingImage.pos;
-
-        // 1. Extract storage key from URL and delete from server
-        const keyMatch = src.match(/\/images\/(.+)$/);
-        if (keyMatch) {
-            const desktopKey = keyMatch[1];
-            const mobileKey = desktopKey.replace("/desktop/", "/mobile/");
-            const originalKey = desktopKey.replace("/desktop/", "/original/");
-            const keys = [desktopKey, mobileKey, originalKey];
-
-            try {
-                await fetch("/api/media", {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ keys }),
-                });
-            } catch (e) {
-                console.error("이미지 서버 삭제 실패:", e);
+    async function deleteMediaUrlsFromServer(urls: Array<string | null | undefined>) {
+        const keySet = new Set<string>();
+        for (const rawUrl of urls) {
+            if (!rawUrl || typeof rawUrl !== "string") continue;
+            const keyMatch = rawUrl.match(/\/images\/(.+)$/);
+            if (!keyMatch) continue;
+            const key = keyMatch[1];
+            keySet.add(key);
+            if (key.includes("/desktop/")) {
+                keySet.add(key.replace("/desktop/", "/mobile/"));
+                keySet.add(key.replace("/desktop/", "/thumbnail/"));
+                keySet.add(key.replace("/desktop/", "/original/"));
             }
         }
+        if (keySet.size === 0) return;
 
-        // 2. Delete node from editor
+        try {
+            await fetch("/api/media", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ keys: Array.from(keySet) }),
+            });
+        } catch (e) {
+            console.error("이미지 서버 삭제 실패:", e);
+        }
+    }
+
+    async function deleteSingleImageAt(
+        pos: number,
+        src: string,
+        originalUrl?: string | null,
+    ) {
+        if (!editor) return;
+        if (src && (featuredImage || "").trim() === src.trim()) {
+            featuredImage = "";
+        }
+        await deleteMediaUrlsFromServer([src, originalUrl]);
+
         editor
             .chain()
             .focus()
@@ -574,8 +931,81 @@
                 return true;
             })
             .run();
+    }
 
+    async function handleImageDelete() {
+        await deleteSingleImageAt(editingImage.pos, editingImage.src);
         showImageEditModal = false;
+    }
+
+    function openCarouselEditModal(info: {
+        pos: number;
+        slides: CarouselSlide[];
+        caption: string;
+    }) {
+        editingCarousel = info;
+        showCarouselEditModal = true;
+    }
+
+    async function handleCarouselEditSave(
+        updatedSlides: CarouselSlide[],
+        updatedCaption: string,
+        removedSlides: CarouselSlide[],
+    ) {
+        if (!editor) return;
+        const pos = editingCarousel.pos;
+        const node = editor.state.doc.nodeAt(pos);
+        if (!node) return;
+
+        if (removedSlides.length > 0) {
+            const currFeat = (featuredImage || "").trim();
+            if (currFeat && removedSlides.some((s) => s.src === currFeat)) {
+                featuredImage = "";
+            }
+            const urlsToDelete = removedSlides.flatMap((s) => [s.src, s.originalUrl]);
+            await deleteMediaUrlsFromServer(urlsToDelete);
+        }
+
+        editor
+            .chain()
+            .focus()
+            .command(({ tr }: { tr: any }) => {
+                tr.setNodeMarkup(pos, undefined, {
+                    ...node.attrs,
+                    slides: updatedSlides,
+                    caption: updatedCaption,
+                    align: "center",
+                });
+                return true;
+            })
+            .run();
+
+        showCarouselEditModal = false;
+    }
+
+    async function deleteCarouselAt(pos: number, slides: CarouselSlide[]) {
+        if (!editor) return;
+        const currFeat = (featuredImage || "").trim();
+        if (currFeat && (slides || []).some((s) => s.src === currFeat)) {
+            featuredImage = "";
+        }
+        const urlsToDelete = (slides || []).flatMap((s) => [s.src, s.originalUrl]);
+        await deleteMediaUrlsFromServer(urlsToDelete);
+
+        editor
+            .chain()
+            .focus()
+            .command(({ tr }: { tr: any }) => {
+                const node = tr.doc.nodeAt(pos);
+                if (node) tr.delete(pos, pos + node.nodeSize);
+                return true;
+            })
+            .run();
+    }
+
+    async function handleCarouselDeleteAll(allSlides: CarouselSlide[]) {
+        await deleteCarouselAt(editingCarousel.pos, allSlides);
+        showCarouselEditModal = false;
     }
 
     function insertImage() {
@@ -583,16 +1013,16 @@
         if (url) {
             const caption = prompt(t('admin.editor.prompt_image_caption', { default: "이미지 설명을 입력하세요 (선택사항):" }));
             if (editor) {
-                editor
-                    .chain()
-                    .focus()
-                    .setImage({
-                        src: url,
-                        "data-align": "center",
-                        "data-caption": caption || null,
-                    } as any)
-                    .run();
-                editor.chain().focus().enter().run();
+                insertBlockNodesCleanly([
+                    {
+                        type: "image",
+                        attrs: {
+                            src: url,
+                            "data-align": "center",
+                            "data-caption": caption || null,
+                        },
+                    },
+                ]);
             }
         }
     }
@@ -611,7 +1041,7 @@
         }
     }
 
-    // Tiptap 내부용: <a><img /></a> 구조를 <img data-link-url=".." /> 형태로 변환
+    // Tiptap 내부용: <a><img /></a> 구조를 <img data-link-url=".." /> 형태로 변환 (캐러셀 내부 제외)
     function preprocessHtmlForEditor(html: string): string {
         if (!html) return "";
         const parser = new DOMParser();
@@ -619,6 +1049,7 @@
 
         const imageLinks = doc.querySelectorAll("a[href] img");
         imageLinks.forEach((img) => {
+            if (img.closest("[data-skbe-carousel]")) return;
             const anchor = img.closest("a");
             if (anchor) {
                 img.setAttribute("data-link-url", anchor.getAttribute("href") || "");
@@ -634,7 +1065,7 @@
         return doc.body.innerHTML;
     }
 
-    // DB 저장용: <img data-link-url=".." /> 구조를 <a><img /></a> 형태로 래핑
+    // DB 저장용: <img data-link-url=".." /> 구조를 <a><img /></a> 형태로 래핑 (캐러셀 내부 제외)
     function postprocessHtmlFromEditor(html: string): string {
         if (!html) return "";
         const parser = new DOMParser();
@@ -642,6 +1073,7 @@
 
         const images = doc.querySelectorAll("img[data-link-url]");
         images.forEach((img) => {
+            if (img.closest("[data-skbe-carousel]")) return;
             const linkUrl = img.getAttribute("data-link-url");
             if (linkUrl) {
                 const anchor = doc.createElement("a");
@@ -1014,6 +1446,15 @@
         onDelete={handleImageDelete}
         onClose={() => (showImageEditModal = false)}
     />
+
+    <CarouselEditModal
+        bind:isOpen={showCarouselEditModal}
+        slides={editingCarousel.slides}
+        caption={editingCarousel.caption}
+        onSave={handleCarouselEditSave}
+        onDeleteAll={handleCarouselDeleteAll}
+        onClose={() => (showCarouselEditModal = false)}
+    />
 </div>
 
 <style>
@@ -1203,34 +1644,208 @@
         border-radius: 4px;
     }
 
-    /* Editor image block with caption/alignment */
-    :global(.ProseMirror .editor-image-block) {
-        display: table;
-        margin: 1.5rem auto;
-        text-align: center;
+    /* 통합 미디어 프레임 (단일 이미지 & 캐러셀 공용) */
+    :global(.ProseMirror .skbe-media-frame) {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        width: fit-content;
+        max-width: 100%;
+        margin: 1.15rem auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #ffffff;
+        overflow: hidden;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    :global(.ProseMirror .editor-image-block[data-align="left"]) {
+    :global(.ProseMirror .skbe-media-frame--single[data-align="left"]) {
         margin-left: 0;
         margin-right: auto;
     }
-    :global(.ProseMirror .editor-image-block[data-align="right"]) {
+    :global(.ProseMirror .skbe-media-frame--single[data-align="right"]) {
         margin-left: auto;
         margin-right: 0;
     }
-    :global(.ProseMirror .editor-image-block img) {
-        max-width: 100%;
-        display: block;
-        border-radius: 4px;
+    :global(.ProseMirror .skbe-media-frame--carousel) {
+        width: 100%;
     }
-    :global(.ProseMirror .editor-image-caption) {
-        display: table-caption;
-        caption-side: bottom;
-        text-align: center;
-        color: #9ca3af;
-        font-size: 0.82rem;
+    :global(.ProseMirror .skbe-media-frame.ProseMirror-selectednode) {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+
+    :global(.ProseMirror .skbe-frame-toolbar) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.35rem;
+        padding: 0.35rem 0.5rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    :global(.ProseMirror .skbe-frame-badge) {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.125rem 0.45rem;
+        border-radius: 9999px;
+        background: #e2e8f0;
+        color: #334155;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.3;
+        font-variant-numeric: tabular-nums;
+        margin-right: auto;
+    }
+    :global(.ProseMirror .skbe-frame-badge.is-link) {
+        margin-right: 0;
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+    :global(.ProseMirror .skbe-frame-btn) {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.74rem;
         font-weight: 600;
-        margin-top: 0.3rem;
-        letter-spacing: 0.01em;
+        line-height: 1.3;
+        border-radius: 5px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        cursor: pointer;
+    }
+    :global(.ProseMirror .skbe-frame-btn:hover) {
+        background: #f1f5f9;
+    }
+    :global(.ProseMirror .skbe-frame-btn.is-featured) {
+        background: #fef3c7;
+        border-color: #f59e0b;
+        color: #b45309;
+    }
+    :global(.ProseMirror .skbe-frame-btn.is-danger) {
+        border-color: #fecaca;
+        color: #dc2626;
+    }
+    :global(.ProseMirror .skbe-frame-btn.is-danger:hover) {
+        background: #fef2f2;
+    }
+
+    :global(.ProseMirror .skbe-single-editor-stage) {
+        display: flex;
+        justify-content: center;
+        background: #f8fafc;
+    }
+    :global(.ProseMirror .skbe-single-editor-stage img) {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 !important;
+        border-radius: 0;
+    }
+
+    :global(.ProseMirror .skbe-carousel-editor-stage) {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+        background: transparent;
+    }
+    :global(.ProseMirror .skbe-carousel-editor-img) {
+        display: block;
+        max-width: 100%;
+        max-height: 440px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin: 0 !important;
+        border-radius: 0;
+    }
+    :global(.ProseMirror .skbe-editor-nav-btn) {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        width: 34px;
+        height: 34px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(15, 23, 42, 0.3);
+        color: #ffffff;
+        backdrop-filter: blur(4px);
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.18s ease;
+    }
+    :global(.ProseMirror .skbe-editor-nav-btn:hover) {
+        background: rgba(15, 23, 42, 0.68);
+    }
+    :global(.ProseMirror .skbe-editor-nav-btn.is-prev) {
+        left: 10px;
+    }
+    :global(.ProseMirror .skbe-editor-nav-btn.is-next) {
+        right: 10px;
+    }
+    :global(.ProseMirror .skbe-editor-dots) {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.3);
+        backdrop-filter: blur(4px);
+    }
+    :global(.ProseMirror .skbe-editor-dot) {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border: none;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+    }
+    :global(.ProseMirror .skbe-editor-dot.is-active) {
+        background: #ffffff;
+        transform: scale(1.25);
+    }
+
+    :global(.ProseMirror .skbe-frame-caption-bar) {
+        padding: 0.4rem 0.65rem;
+        background: #ffffff;
+        border-top: 1px solid #f1f5f9;
+    }
+    :global(.ProseMirror .skbe-frame-caption-input) {
+        display: block;
+        width: 100%;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: #475569;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 500;
+        line-height: 1.45;
+        text-align: center;
+        padding: 0.25rem 0.4rem;
+        resize: none;
+        overflow: hidden;
+        outline: none;
+        box-sizing: border-box;
+    }
+    :global(.ProseMirror .skbe-frame-caption-input::placeholder) {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+    :global(.ProseMirror .skbe-frame-caption-input:focus) {
+        background: #f8fafc;
+        border-color: #cbd5e1;
     }
 </style>

@@ -210,7 +210,7 @@
     border-color: var(--adm-border) !important;
 }
 
-.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea):not(.preview-window):not(.preview-window *) {
+.admin-layout[data-admin-theme="graphite"]:not(.mobile-viewer) .content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea):not(.preview-window):not(.preview-window *):not(.ProseMirror):not(.ProseMirror *) {
     background-color: var(--adm-input-bg) !important;
     color: var(--adm-text) !important;
     border-color: var(--adm-input-border) !important;

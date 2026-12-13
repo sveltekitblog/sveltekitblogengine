@@ -26,6 +26,8 @@
         tags: string;
         type?: string;
         thumbnailFit?: string;
+        featuredImage?: string;
+        contentImages?: string[];
         submitToBoard?: boolean;
         hubCategory?: string;
         status?: string;
@@ -48,6 +50,8 @@
         tags = $bindable(),
         type = 'post',
         thumbnailFit = $bindable("cover"),
+        featuredImage = $bindable(""),
+        contentImages = [],
         submitToBoard = $bindable(false),
         hubCategory = $bindable(""),
         status = 'draft',
@@ -96,6 +100,16 @@
     });
 
     let selectedHubCategoryInfo = $derived(HUB_CATEGORIES.find((c) => c.slug === hubCategory));
+
+    let effectiveFeaturedImage = $derived.by(() => {
+        if (contentImages.length === 0) return "";
+        const req = (featuredImage || "").trim();
+        if (req && contentImages.includes(req)) return req;
+        return contentImages[0];
+    });
+    let isManualFeatured = $derived(
+        Boolean(featuredImage && contentImages.includes(featuredImage)),
+    );
 </script>
 
 <div class="form-section">
@@ -219,6 +233,63 @@
             </select>
         </div>
     </div>
+
+    {#if contentImages.length > 0}
+        <div class="featured-picker-box">
+            <div class="featured-picker-header">
+                <span class="featured-picker-title">
+                    ⭐ {t('admin.posts.form.featured_image_label', { default: '대표 이미지 (리스트 카드 썸네일)' })}
+                </span>
+                {#if contentImages.length >= 2 && isManualFeatured}
+                    <button
+                        type="button"
+                        class="featured-reset-btn"
+                        onclick={() => { featuredImage = ""; }}
+                    >
+                        {t('admin.posts.form.featured_image_reset', { default: '자동(첫 번째)으로 복귀' })}
+                    </button>
+                {/if}
+            </div>
+
+            {#if contentImages.length === 1}
+                <div class="featured-single-row">
+                    <img
+                        src={contentImages[0]}
+                        alt="Featured preview"
+                        class="featured-single-thumb"
+                    />
+                    <span class="featured-single-hint">
+                        {t('admin.posts.form.featured_image_auto_single', { default: '이미지가 1장일 때는 자동으로 대표 이미지로 적용됩니다.' })}
+                    </span>
+                </div>
+            {:else}
+                <div class="featured-picker-grid">
+                    {#each contentImages as imgUrl, idx (imgUrl)}
+                        {@const isSelected = effectiveFeaturedImage === imgUrl}
+                        <button
+                            type="button"
+                            class="featured-thumb-btn"
+                            class:is-selected={isSelected}
+                            onclick={() => { featuredImage = imgUrl; }}
+                        >
+                            <span class="featured-idx-badge">{idx + 1}</span>
+                            {#if isSelected}
+                                <span class="featured-active-badge">
+                                    {isManualFeatured
+                                        ? `⭐ ${t('admin.posts.form.featured_badge', { default: '대표' })}`
+                                        : t('admin.posts.form.featured_badge_auto', { default: '자동' })}
+                                </span>
+                            {/if}
+                            <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} class="featured-thumb-img" />
+                        </button>
+                    {/each}
+                </div>
+                <small class="help-text">
+                    {t('admin.posts.form.featured_image_auto_hint', { default: '선택하지 않으면 본문의 첫 번째 이미지가 자동 노출됩니다.' })}
+                </small>
+            {/if}
+        </div>
+    {/if}
 
     <div class="form-group" style="margin-top: 1.25rem; margin-bottom: 0; padding: 0.85rem 1rem; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
@@ -375,5 +446,110 @@
     }
     :global(.admin-layout[data-admin-theme="graphite"]) .form-section > .form-group:last-child label {
         color: var(--adm-text) !important;
+    }
+
+    .featured-picker-box {
+        margin-top: 1.25rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--adm-border, #e2e8f0);
+        border-radius: 8px;
+        background-color: var(--adm-surface-alt, #f8fafc);
+    }
+    .featured-picker-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.65rem;
+    }
+    .featured-picker-title {
+        font-size: var(--adm-fs-sm, 0.85rem);
+        font-weight: 600;
+        color: var(--adm-text, #1e293b);
+    }
+    .featured-reset-btn {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        border: 1px solid var(--adm-border-strong, #cbd5e1);
+        background: var(--adm-surface, #ffffff);
+        color: var(--adm-text-muted, #64748b);
+        cursor: pointer;
+    }
+    .featured-reset-btn:hover {
+        border-color: var(--adm-accent, #2563eb);
+        color: var(--adm-accent, #2563eb);
+    }
+    .featured-single-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .featured-single-thumb {
+        width: 64px;
+        height: 44px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid var(--adm-border, #cbd5e1);
+        flex-shrink: 0;
+    }
+    .featured-single-hint {
+        font-size: var(--adm-fs-xs, 0.78rem);
+        color: var(--adm-text-muted, #64748b);
+    }
+    .featured-picker-grid {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 0.6rem;
+        padding-bottom: 0.25rem;
+    }
+    .featured-thumb-btn {
+        position: relative;
+        width: 96px;
+        height: 68px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        border: 2px solid var(--adm-border, #cbd5e1);
+        padding: 0;
+        overflow: hidden;
+        cursor: pointer;
+        background: var(--adm-surface, #ffffff);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .featured-thumb-btn.is-selected {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+    }
+    .featured-thumb-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .featured-idx-badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        padding: 1px 6px;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .featured-active-badge {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        padding: 1px 6px;
+        border-radius: 9999px;
+        background: #f59e0b;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 1.3;
     }
 </style>

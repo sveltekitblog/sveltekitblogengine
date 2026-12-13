@@ -18,9 +18,40 @@
 <script lang="ts">
     import PostListGrid from "$lib/components/PostListGrid.svelte";
     import SeoHead from "$lib/components/SeoHead.svelte";
+    import ImageModal from "$lib/components/ImageModal.svelte";
     import { t } from "$lib/i18n";
+    import { hydrateCarousels } from "$lib/utils/carouselHydrator";
+    import "$lib/styles/carousel.css";
+
     let { data } = $props();
     const { seo, settings, lang } = $derived(data);
+
+    let cmsContentEl: HTMLElement | undefined = $state();
+    let modalOpen = $state(false);
+    let modalImageUrl = $state("");
+    let modalImageAlt = $state("");
+
+    $effect(() => {
+        const isCms = data.type !== 'category' && data.type !== 'custom_page';
+        const _content = (data as any)?.page?.content;
+        if (!isCms || !cmsContentEl || !_content) return;
+        return hydrateCarousels(cmsContentEl);
+    });
+
+    function handleCmsClick(event: MouseEvent) {
+        const target = event.target as HTMLElement;
+        const isCarouselImg = Boolean(target.closest(".skbe-carousel"));
+        if (
+            target.tagName === "IMG" &&
+            !target.closest("a[href]") &&
+            (target.hasAttribute("data-original") || isCarouselImg)
+        ) {
+            const img = target as HTMLImageElement;
+            modalImageUrl = img.getAttribute("data-original") || img.src;
+            modalImageAlt = img.alt || "";
+            modalOpen = true;
+        }
+    }
     
     // 카테고리 슬러그에 해당하는 실제 다국어 카테고리명 찾기
     const categoryName = $derived(
@@ -53,11 +84,22 @@
 {:else}
     <!-- 정적 페이지 (cms_page) 분기 -->
     <div class="cms-page-container w-full max-w-[var(--max-width,1200px)] mx-auto px-4 py-8">
-        <div class="prose max-w-none">
+        <div
+            class="prose max-w-none cms-post-content"
+            bind:this={cmsContentEl}
+            onclick={handleCmsClick}
+            role="presentation"
+        >
             {@html data.page.content}
         </div>
     </div>
 {/if}
+
+<ImageModal
+    bind:isOpen={modalOpen}
+    bind:imageUrl={modalImageUrl}
+    imageAlt={modalImageAlt}
+/>
 
 <style>
     .category-page {
@@ -74,5 +116,32 @@
         font-size: 2rem;
         margin: 0;
         color: var(--text-color);
+    }
+    :global(.cms-post-content figure) {
+        display: table;
+        margin: 1.25rem auto;
+        text-align: center;
+    }
+    :global(.cms-post-content figure img),
+    :global(.cms-post-content .skbe-carousel img) {
+        margin: 0;
+    }
+    :global(.cms-post-content figcaption) {
+        display: table-caption;
+        caption-side: bottom;
+        margin-top: 0.45rem;
+        font-size: 0.84rem !important;
+        line-height: 1.45 !important;
+        color: #9ca3af;
+        font-weight: 500;
+        text-align: center;
+    }
+    :global(.cms-post-content figure[data-align="left"]) {
+        margin-left: 0;
+        margin-right: auto;
+    }
+    :global(.cms-post-content figure[data-align="right"]) {
+        margin-left: auto;
+        margin-right: 0;
     }
 </style>

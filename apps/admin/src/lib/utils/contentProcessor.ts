@@ -19,6 +19,8 @@
  * 저장 시점(Save-Time) 및 로딩 시점(Load-Time) 본문 HTML 가공/복원 어드민 전용 유틸리티
  */
 
+import { escapeHtmlText, unescapeHtmlAttr } from './carouselHtml';
+
 // Svelte와 일치하는 slugify 규칙
 function slugify(text: string): string {
     return text
@@ -31,40 +33,47 @@ function slugify(text: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
+function extractAttr(attrs: string, name: string): string {
+    const doubleQuoted = attrs.match(new RegExp(`${name}="([^"]*)"`, 'i'));
+    if (doubleQuoted) return unescapeHtmlAttr(doubleQuoted[1]);
+    const singleQuoted = attrs.match(new RegExp(`${name}='([^']*)'`, 'i'));
+    if (singleQuoted) return unescapeHtmlAttr(singleQuoted[1]);
+    return '';
+}
+
 /**
  * 1. 저장 시 가공 (Save-Time Wrapping)
  * HTML 본문 문자열을 분석하여:
- * - 이미 <figure>로 감싸진 영역은 무시하고, 독립된 <img> 태그 중 캡션/정렬 속성이 있는 이미지만 figure로 래핑하여 저장합니다.
+ * - 캐러셀 블록(<div data-skbe-carousel>)과 이미 <figure>로 감싸진 영역은 그대로 보존합니다.
+ * - 링크(<a><img></a>) 및 단독 <img> 태그 중 캡션/정렬 속성이 있는 이미지만 표준 <figure>로 래핑하여 저장합니다.
  * - <h1-6> 제목 태그들에 고유한 id 속성을 부여합니다.
  */
 export function processContentHtml(html: string): string {
     if (!html) return '';
 
-    // ── 1. Image Wrapping ──────────────────────────────────────────
-    const imageWrapRegex = /(<figure[^>]*>[\s\S]*?<\/figure>)|<img([^>]+)>/gi;
-    let processed = html.replace(imageWrapRegex, (match, figureGroup, imgAttrs) => {
-        // 이미 figure 태그로 감싸져 있는 경우, 추가 변환 없이 그대로 반환
-        if (figureGroup) {
-            return figureGroup;
-        }
+    // ── 1. Image & Carousel Wrapping ───────────────────────────────
+    const imageWrapRegex =
+        /(<div[^>]*data-skbe-carousel[^>]*>[\s\S]*?<\/div>)|(<figure[^>]*>[\s\S]*?<\/figure>)|(<a[^>]*>\s*<img([^>]+)>\s*<\/a>)|<img([^>]+)>/gi;
+    let processed = html.replace(
+        imageWrapRegex,
+        (match, carouselGroup, figureGroup, linkedImgGroup, linkedImgAttrs, standaloneImgAttrs) => {
+            if (carouselGroup || figureGroup) {
+                return carouselGroup || figureGroup;
+            }
 
-        // figure 태그로 감싸져 있지 않은 단독 이미지의 경우 속성 추출 및 래핑 진행
-        const attrs = imgAttrs || '';
-        const captionMatch = attrs.match(/data-caption="([^"]+)"/i);
-        const alignMatch = attrs.match(/data-align="([^"]+)"/i);
-        
-        const caption = captionMatch ? captionMatch[1] : '';
-        const align = alignMatch ? alignMatch[1] : 'center';
-        
-        // 캡션이 있거나, 정렬이 center가 아닌 경우 figure 래핑
-        if (caption || align !== 'center') {
-            const cleanImg = match;
-            const captionHtml = caption ? `<figcaption>${caption}</figcaption>` : '';
-            return `<figure data-align="${align}">${cleanImg}${captionHtml}</figure>`;
+            const attrs = (linkedImgGroup ? linkedImgAttrs : standaloneImgAttrs) || '';
+            const caption = extractAttr(attrs, 'data-caption').trim();
+            const align = extractAttr(attrs, 'data-align').trim() || 'center';
+
+            if (caption || align !== 'center') {
+                const innerHtml = linkedImgGroup || match;
+                const captionHtml = caption ? `<figcaption>${escapeHtmlText(caption)}</figcaption>` : '';
+                return `<figure data-align="${align}">${innerHtml}${captionHtml}</figure>`;
+            }
+
+            return match;
         }
-        
-        return match;
-    });
+    );
 
     // ── 2. Heading IDs Injection ───
     const idMap = new Map<string, number>();
