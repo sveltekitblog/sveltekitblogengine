@@ -56,8 +56,12 @@
 
     let baseHeader = $derived(settings?.header || {});
     let theme = $derived(settings?.theme || {});
-    let loginBtnBg = $derived(baseHeader.loginBgColor || theme.primary || "#3b82f6");
-    let loginBtnText = $derived(baseHeader.loginTextColor || getContrastTextColor(loginBtnBg));
+    let loginBtnBg = $derived(
+        baseHeader.loginBgColor || theme.primary || "#3b82f6",
+    );
+    let loginBtnText = $derived(
+        baseHeader.loginTextColor || getContrastTextColor(loginBtnBg),
+    );
     // 레이아웃 설정은 항상 데스크탑 기준값(baseHeader)을 사용합니다.
     // 모바일 전용 값들은 <header style=""> 에 선언된 CSS 커스텀 프로퍼티와
     // @media (max-width: 768px) 쿼리로 처리하여 CLS 및 CDN 캐싱 안정성을 확보합니다.
@@ -83,7 +87,9 @@
     onMount(() => {
         // 정적 HTML과 동적 Auth 영역의 DOM 구조를 일치시킵니다.
         const authGroup = document.getElementById("auth-group-portal");
-        const navContainer = document.querySelector(".header-inner .header-nav");
+        const navContainer = document.querySelector(
+            ".header-inner .header-nav",
+        );
         if (authGroup && navContainer) {
             navContainer.appendChild(authGroup);
         }
@@ -120,11 +126,18 @@
 
     // 스마트 언어 안내 툴팁 상태 및 로직
     let showLangTooltip = $state(false);
-    let tooltipTargetLang = $state<{ code: string; name: string; is_default?: number } | null>(null);
+    let tooltipTargetLang = $state<{
+        code: string;
+        name: string;
+        is_default?: number;
+    } | null>(null);
     let tooltipSwitchUrl = $state("");
     let tooltipTimer: any = null;
 
-    function getLangSwitchUrl(targetLang: { code: string; is_default?: number }): string {
+    function getLangSwitchUrl(targetLang: {
+        code: string;
+        is_default?: number;
+    }): string {
         const isDefault = targetLang.is_default === 1;
         const prefix = isDefault ? "" : "/" + targetLang.code;
         const langCodes = ($page.data.languages || [])
@@ -132,11 +145,16 @@
             .filter(Boolean)
             .join("|");
         const cleanedPath = langCodes
-            ? ($page.url.pathname.replace(new RegExp(`^/(${langCodes})(?=/|$)`), "") || "/")
-            : ($page.url.pathname || "/");
+            ? $page.url.pathname.replace(
+                  new RegExp(`^/(${langCodes})(?=/|$)`),
+                  "",
+              ) || "/"
+            : $page.url.pathname || "/";
 
         if (/^\/tags(\/|$)/.test(cleanedPath)) {
-            const tagLangs = Array.isArray($page.data.tagLangs) ? $page.data.tagLangs : [];
+            const tagLangs = Array.isArray($page.data.tagLangs)
+                ? $page.data.tagLangs
+                : [];
             if (!tagLangs.includes(targetLang.code)) {
                 return prefix || "/";
             }
@@ -149,16 +167,20 @@
         if (!$page.data.languages || $page.data.languages.length <= 1) return;
 
         try {
-            const dismissed = localStorage.getItem("skbe_dismissed_lang_tooltip");
+            const dismissed = localStorage.getItem(
+                "skbe_dismissed_lang_tooltip",
+            );
             if (dismissed) return;
 
-            const currentLangCode = $page.data.lang || $page.data.dbDefaultLang || "ko";
-            const rawUserLangs = (navigator.languages && navigator.languages.length > 0)
-                ? Array.from(navigator.languages)
-                : [navigator.language || ""];
+            const currentLangCode =
+                $page.data.lang || $page.data.dbDefaultLang || "ko";
+            const rawUserLangs =
+                navigator.languages && navigator.languages.length > 0
+                    ? Array.from(navigator.languages)
+                    : [navigator.language || ""];
 
             const userCodes = rawUserLangs
-                .map(l => l.split("-")[0].toLowerCase())
+                .map((l) => l.split("-")[0].toLowerCase())
                 .filter(Boolean);
 
             if (userCodes.length === 0) return;
@@ -166,7 +188,9 @@
             // 1순위: 브라우저 언어 중 사이트 활성 지원 언어와 일치 탐색
             let matched: any = null;
             for (const code of userCodes) {
-                const found = $page.data.languages.find((l: any) => l.code.toLowerCase() === code);
+                const found = $page.data.languages.find(
+                    (l: any) => l.code.toLowerCase() === code,
+                );
                 if (found) {
                     matched = found;
                     break;
@@ -176,8 +200,11 @@
             // 2순위 (글로벌 공용어 폴백): 미지원 언어(fr, de, es 등)이고 현재 기본 언어일 때 영어가 활성화된 경우
             if (!matched) {
                 const isUserKorean = userCodes.includes("ko");
-                const isViewingDefault = currentLangCode === ($page.data.dbDefaultLang || "ko");
-                const englishOption = $page.data.languages.find((l: any) => l.code.toLowerCase() === "en");
+                const isViewingDefault =
+                    currentLangCode === ($page.data.dbDefaultLang || "ko");
+                const englishOption = $page.data.languages.find(
+                    (l: any) => l.code.toLowerCase() === "en",
+                );
                 if (!isUserKorean && isViewingDefault && englishOption) {
                     matched = englishOption;
                 }
@@ -205,7 +232,10 @@
         if (tooltipTimer) clearTimeout(tooltipTimer);
         if (tooltipTargetLang) {
             try {
-                localStorage.setItem("skbe_dismissed_lang_tooltip", tooltipTargetLang.code);
+                localStorage.setItem(
+                    "skbe_dismissed_lang_tooltip",
+                    tooltipTargetLang.code,
+                );
             } catch (e) {}
         }
     }
@@ -254,7 +284,7 @@
         const handleOutsideClick = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
             const toggleBtn = target.closest(".category-toggle");
-            
+
             if (toggleBtn) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -265,9 +295,11 @@
                     } else {
                         openDropdownId = id;
                         const rect = toggleBtn.getBoundingClientRect();
-                        const headerInner = document.querySelector(".header-inner");
+                        const headerInner =
+                            document.querySelector(".header-inner");
                         if (headerInner) {
-                            const headerRect = headerInner.getBoundingClientRect();
+                            const headerRect =
+                                headerInner.getBoundingClientRect();
                             dropdownX = rect.left - headerRect.left;
                             dropdownY = rect.bottom - headerRect.top;
                         } else {
@@ -288,11 +320,19 @@
         }
     });
 
-    const validLangParam = $derived(getValidLangParam($page.params.lang, $page.data.languages));
+    const validLangParam = $derived(
+        getValidLangParam($page.params.lang, $page.data.languages),
+    );
     let langPrefix = $derived(validLangParam ? `/${validLangParam}` : "");
 
     function isBareExternalDomain(rawUrl: string): boolean {
-        if (!rawUrl || rawUrl.startsWith("/") || rawUrl.startsWith("#") || rawUrl.startsWith("?")) return false;
+        if (
+            !rawUrl ||
+            rawUrl.startsWith("/") ||
+            rawUrl.startsWith("#") ||
+            rawUrl.startsWith("?")
+        )
+            return false;
         if (/^(https?:\/\/|mailto:|tel:)/i.test(rawUrl)) return false;
         return /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(rawUrl.trim());
     }
@@ -306,8 +346,13 @@
             try {
                 const parsed = new URL(trimmed);
                 const currentOrigin = $page?.url?.origin || "";
-                const siteOrigin = settings?.siteUrl ? new URL(settings.siteUrl).origin : "";
-                if ((currentOrigin && parsed.origin === currentOrigin) || (siteOrigin && parsed.origin === siteOrigin)) {
+                const siteOrigin = settings?.siteUrl
+                    ? new URL(settings.siteUrl).origin
+                    : "";
+                if (
+                    (currentOrigin && parsed.origin === currentOrigin) ||
+                    (siteOrigin && parsed.origin === siteOrigin)
+                ) {
                     return false;
                 }
             } catch {}
@@ -328,9 +373,15 @@
             try {
                 const parsed = new URL(trimmed);
                 const currentOrigin = $page?.url?.origin || "";
-                const siteOrigin = settings?.siteUrl ? new URL(settings.siteUrl).origin : "";
-                if ((currentOrigin && parsed.origin === currentOrigin) || (siteOrigin && parsed.origin === siteOrigin)) {
-                    internalPath = parsed.pathname + parsed.search + parsed.hash;
+                const siteOrigin = settings?.siteUrl
+                    ? new URL(settings.siteUrl).origin
+                    : "";
+                if (
+                    (currentOrigin && parsed.origin === currentOrigin) ||
+                    (siteOrigin && parsed.origin === siteOrigin)
+                ) {
+                    internalPath =
+                        parsed.pathname + parsed.search + parsed.hash;
                 } else {
                     return trimmed;
                 }
@@ -342,9 +393,14 @@
         internalPath = `/${internalPath.replace(/^\/+/, "")}`;
 
         // 내부 경로에 이미 언어 코드(/ko, /en, /ja 등)가 붙어 있다면 제거 후 현재 langPrefix 적용
-        const activeLangs = ($page.data?.languages || []).map((l: any) => l.code).filter(Boolean);
+        const activeLangs = ($page.data?.languages || [])
+            .map((l: any) => l.code)
+            .filter(Boolean);
         if (activeLangs.length > 0) {
-            const langRegex = new RegExp(`^\\/(${activeLangs.join("|")})(?=\\/|$)`, "i");
+            const langRegex = new RegExp(
+                `^\\/(${activeLangs.join("|")})(?=\\/|$)`,
+                "i",
+            );
             internalPath = internalPath.replace(langRegex, "") || "/";
         }
 
@@ -417,14 +473,20 @@
                         item.url[lang] ||
                         item.url[dbDefaultLang] ||
                         item.url["ko"] ||
-                        Object.values(item.url).find((v: any) => typeof v === "string" && v.trim() !== "") ||
+                        Object.values(item.url).find(
+                            (v: any) =>
+                                typeof v === "string" && v.trim() !== "",
+                        ) ||
                         "/";
                 } else if (typeof item.url === "string") {
                     rawUrl = item.url || "/";
                 }
 
                 const external = isExternalUrl(rawUrl);
-                const openInNewTab = item.openInNewTab !== undefined ? Boolean(item.openInNewTab) : external;
+                const openInNewTab =
+                    item.openInNewTab !== undefined
+                        ? Boolean(item.openInNewTab)
+                        : external;
 
                 return {
                     id: item.id || Date.now() + index,
@@ -441,14 +503,17 @@
     }
 
     // 데스크탑 전용 메뉴 데이터
-    let desktopNav = $derived(ensureMenuItemStructure(header.menuItems) as any[]);
+    let desktopNav = $derived(
+        ensureMenuItemStructure(header.menuItems) as any[],
+    );
     // 모바일 전용 메뉴 데이터 (어드민에 모바일 메뉴가 지정되었으면 모바일용 사용, 없으면 데스크탑용 메뉴 사용)
     let mobileNav = $derived(
         ensureMenuItemStructure(
-            baseHeader.mobile?.menuItems && baseHeader.mobile.menuItems.length > 0
+            baseHeader.mobile?.menuItems &&
+                baseHeader.mobile.menuItems.length > 0
                 ? baseHeader.mobile.menuItems
-                : baseHeader.menuItems
-        ) as any[]
+                : baseHeader.menuItems,
+        ) as any[],
     );
 
     // 스크롤 여부에 따른 로고 정렬 및 패딩 가변 상태 derived 정의
@@ -456,13 +521,13 @@
     let isMobileDevice = $derived(initialIsMobile);
 
     let currentLogoAlignment = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? header.scrolledLogoAlignment || "left"
             : header.logoAlignment || "left",
     );
 
     let currentLogoVAlign = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? header.scrolledLogoVerticalAlignment || "middle"
             : header.logoVerticalAlignment || "middle",
     );
@@ -475,13 +540,13 @@
               : "center",
     );
     let currentNavAlignment = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? header.scrolledNavAlignment || "right"
             : header.navAlignment || "right",
     );
 
     let currentNavVAlign = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? header.scrolledNavVerticalAlignment || "middle"
             : header.navVerticalAlignment || "middle",
     );
@@ -489,17 +554,19 @@
     // 한 줄 모드에서 로고와 내비게이션 정렬 설정이 겹치는지 감지
     let isAlignmentConflict = $derived(
         header.headerLayout === "single-line" &&
-        currentLogoAlignment === currentNavAlignment
+            currentLogoAlignment === currentNavAlignment,
     );
 
     let navAlign = $derived(
         isAlignmentConflict
-            ? (currentLogoAlignment === "right" ? "flex-start" : "flex-end")
-            : (currentNavAlignment === "left"
+            ? currentLogoAlignment === "right"
                 ? "flex-start"
-                : currentNavAlignment === "center"
-                  ? "center"
-                  : "flex-end")
+                : "flex-end"
+            : currentNavAlignment === "left"
+              ? "flex-start"
+              : currentNavAlignment === "center"
+                ? "center"
+                : "flex-end",
     );
 
     let navVAlign = $derived(
@@ -512,42 +579,66 @@
 
     // 스크롤 및 모바일 상태에 따른 로고 패딩 연산 (모바일은 항상 scrolled 패딩으로 폴백 제공)
     let currentLogoPadding = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? {
-                  top: header.scrolledLogoPadding?.top ?? header.logoPadding?.top ?? 0,
-                  right: header.scrolledLogoPadding?.right ?? header.logoPadding?.right ?? 0,
-                  bottom: header.scrolledLogoPadding?.bottom ?? header.logoPadding?.bottom ?? 0,
-                  left: header.scrolledLogoPadding?.left ?? header.logoPadding?.left ?? 0
+                  top:
+                      header.scrolledLogoPadding?.top ??
+                      header.logoPadding?.top ??
+                      0,
+                  right:
+                      header.scrolledLogoPadding?.right ??
+                      header.logoPadding?.right ??
+                      0,
+                  bottom:
+                      header.scrolledLogoPadding?.bottom ??
+                      header.logoPadding?.bottom ??
+                      0,
+                  left:
+                      header.scrolledLogoPadding?.left ??
+                      header.logoPadding?.left ??
+                      0,
               }
             : {
                   top: header.logoPadding?.top ?? 0,
                   right: header.logoPadding?.right ?? 0,
                   bottom: header.logoPadding?.bottom ?? 0,
-                  left: header.logoPadding?.left ?? 0
-              }
+                  left: header.logoPadding?.left ?? 0,
+              },
     );
 
     // 스크롤 및 모바일 상태에 따른 네비게이션 패딩/간격 연산
     let currentNavPadding = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? {
-                  top: header.scrolledNavPadding?.top ?? header.navPadding?.top ?? 0,
-                  right: header.scrolledNavPadding?.right ?? header.navPadding?.right ?? 0,
-                  bottom: header.scrolledNavPadding?.bottom ?? header.navPadding?.bottom ?? 0,
-                  left: header.scrolledNavPadding?.left ?? header.navPadding?.left ?? 0
+                  top:
+                      header.scrolledNavPadding?.top ??
+                      header.navPadding?.top ??
+                      0,
+                  right:
+                      header.scrolledNavPadding?.right ??
+                      header.navPadding?.right ??
+                      0,
+                  bottom:
+                      header.scrolledNavPadding?.bottom ??
+                      header.navPadding?.bottom ??
+                      0,
+                  left:
+                      header.scrolledNavPadding?.left ??
+                      header.navPadding?.left ??
+                      0,
               }
             : {
                   top: header.navPadding?.top ?? 0,
                   right: header.navPadding?.right ?? 0,
                   bottom: header.navPadding?.bottom ?? 0,
-                  left: header.navPadding?.left ?? 0
-              }
+                  left: header.navPadding?.left ?? 0,
+              },
     );
 
     let currentNavSpacing = $derived(
-        (isScrolled || isMobileDevice)
+        isScrolled || isMobileDevice
             ? header.scrolledNavSpacing || header.navSpacing || "1.5rem"
-            : header.navSpacing || "1.5rem"
+            : header.navSpacing || "1.5rem",
     );
 
     let logoStyle = $derived(
@@ -631,14 +722,20 @@
         isMobileDevice
             ? (header.mobile?.logoPadding?.top ?? header.logoPadding?.top ?? 0)
             : isScrolled
-              ? (header.scrolledLogoPadding?.top ?? header.logoPadding?.top ?? 0)
+              ? (header.scrolledLogoPadding?.top ??
+                header.logoPadding?.top ??
+                0)
               : (header.logoPadding?.top ?? 0),
     );
     let activeLogoPaddingBottom = $derived(
         isMobileDevice
-            ? (header.mobile?.logoPadding?.bottom ?? header.logoPadding?.bottom ?? 0)
+            ? (header.mobile?.logoPadding?.bottom ??
+                  header.logoPadding?.bottom ??
+                  0)
             : isScrolled
-              ? (header.scrolledLogoPadding?.bottom ?? header.logoPadding?.bottom ?? 0)
+              ? (header.scrolledLogoPadding?.bottom ??
+                header.logoPadding?.bottom ??
+                0)
               : (header.logoPadding?.bottom ?? 0),
     );
     let minHeaderHeight = $derived(
@@ -655,18 +752,19 @@
         if (isMobileDevice) {
             if (normalized.mobile) {
                 const isJs = normalized.mobile.type === "js";
-                const actualJsCode = isJs && normalized.mobile.inheritJs
-                    ? (normalized.jsCode || "")
-                    : (normalized.mobile.jsCode || "");
+                const actualJsCode =
+                    isJs && normalized.mobile.inheritJs
+                        ? normalized.jsCode || ""
+                        : normalized.mobile.jsCode || "";
                 return {
                     ...normalized.mobile,
                     jsCode: actualJsCode,
-                    allowMobile: isJs
+                    allowMobile: isJs,
                 };
             } else {
                 return {
                     ...normalized,
-                    allowMobile: false
+                    allowMobile: false,
                 };
             }
         }
@@ -682,62 +780,79 @@
     const headerStaticHtml = $derived.by(() => {
         if (!rawHeaderStaticHtml) return "";
         const logoColor = header.logoColor || { type: "solid", value: "" };
-        const freshLogoHtml = logoColor.type === "gradient"
-            ? `<span style="background: ${logoColor.value}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: transparent; display: inline-block; padding-top: 0.2em; margin-top: -0.2em; padding-bottom: 0.2em; margin-bottom: -0.2em;">${logoText}</span>`
-            : logoText;
-        const linkItems = desktopNav.filter((item: any) => item && item.type !== "category_drawer");
+        const freshLogoHtml =
+            logoColor.type === "gradient"
+                ? `<span style="background: ${logoColor.value}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: transparent; display: inline-block; padding-top: 0.2em; margin-top: -0.2em; padding-bottom: 0.2em; margin-bottom: -0.2em;">${logoText}</span>`
+                : logoText;
+        const linkItems = desktopNav.filter(
+            (item: any) => item && item.type !== "category_drawer",
+        );
         let linkIdx = 0;
 
         // DB 캐시 HTML 내부의 <a> 태그 속성(class 및 style)을 동적으로 안전 치환하여 효과 주입
-        return rawHeaderStaticHtml.replace(
-            /(<a\s+href=")([^"]*)("\s+class=")(logo)([^"]*"\s+style=")([^"]*)(")/i,
-            (match, p1, _oldHref, p3, p4, p5, p6, p7) => {
-                let hoverTransform = 'none';
-                let hoverColor = 'currentcolor';
-                let hoverShadow = 'none';
+        return rawHeaderStaticHtml
+            .replace(
+                /(<a\s+href=")([^"]*)("\s+class=")(logo)([^"]*"\s+style=")([^"]*)(")/i,
+                (match, p1, _oldHref, p3, p4, p5, p6, p7) => {
+                    let hoverTransform = "none";
+                    let hoverColor = "currentcolor";
+                    let hoverShadow = "none";
 
-                if (header.logoColor?.type === 'gradient') {
-                    hoverColor = header.logoColor.value || 'linear-gradient(90deg, #3b82f6, #06b6d4)';
-                } else if (header.logoColor?.value) {
-                    hoverColor = header.logoColor.value;
-                }
+                    if (header.logoColor?.type === "gradient") {
+                        hoverColor =
+                            header.logoColor.value ||
+                            "linear-gradient(90deg, #3b82f6, #06b6d4)";
+                    } else if (header.logoColor?.value) {
+                        hoverColor = header.logoColor.value;
+                    }
 
-                if (header.logoHoverEffect === 'scale') {
-                    hoverTransform = `scale(${header.logoHoverScale || 1.02})`;
-                } else if (header.logoHoverEffect === 'float') {
-                    hoverTransform = `translateY(-${header.logoHoverFloatOffset ?? 2}px)`;
-                } else if (header.logoHoverEffect === 'color') {
-                    hoverColor = header.logoHoverColor?.value || 'var(--accent-color, var(--primary-color))';
-                }
+                    if (header.logoHoverEffect === "scale") {
+                        hoverTransform = `scale(${header.logoHoverScale || 1.02})`;
+                    } else if (header.logoHoverEffect === "float") {
+                        hoverTransform = `translateY(-${header.logoHoverFloatOffset ?? 2}px)`;
+                    } else if (header.logoHoverEffect === "color") {
+                        hoverColor =
+                            header.logoHoverColor?.value ||
+                            "var(--accent-color, var(--primary-color))";
+                    }
 
-                if (header.logoHoverShadowEnabled) {
-                    hoverShadow = `0 2px 8px ${header.logoHoverShadowColor?.value || 'rgba(0, 0, 0, 0.15)'}`;
-                }
+                    if (header.logoHoverShadowEnabled) {
+                        hoverShadow = `0 2px 8px ${header.logoHoverShadowColor?.value || "rgba(0, 0, 0, 0.15)"}`;
+                    }
 
-                const hoverStyleVars = [
-                    `--logo-hover-transform: ${hoverTransform};`,
-                    `--logo-hover-color: ${hoverColor};`,
-                    `--logo-hover-shadow: ${hoverShadow};`
-                ].join(' ');
+                    const hoverStyleVars = [
+                        `--logo-hover-transform: ${hoverTransform};`,
+                        `--logo-hover-color: ${hoverColor};`,
+                        `--logo-hover-shadow: ${hoverShadow};`,
+                    ].join(" ");
 
-                const safeP6 = p6.trim().endsWith(';') ? p6.trim() : p6.trim() + ';';
+                    const safeP6 = p6.trim().endsWith(";")
+                        ? p6.trim()
+                        : p6.trim() + ";";
 
-                return `${p1}${processUrl("/")}${p3}logo${p5}${safeP6} ${hoverStyleVars}${p7}`;
-            }
-        ).replace(
-            // 로고 내부 알맹이 스팬 컨텐츠도 Gradient 설정에 맞추어 최신화 교체
-            /(<a\s+href="\/[^"]*"\s+class="[^"]*"\s+style="[^"]*">)([\s\S]*?)(<\/a>)/i,
-            `$1${freshLogoHtml}$3`
-        ).replace(
-            /<a\s+href="[^"]*"(?:\s+target="[^"]*")?(?:\s+rel="[^"]*")?\s+class="nav-link"/gi,
-            (match) => {
-                const navItem = linkItems[linkIdx++];
-                if (!navItem) return match;
-                const safeUrl = String(navItem.url || "/").replace(/"/g, "&quot;");
-                const targetAttr = navItem.openInNewTab ? ' target="_blank" rel="noopener noreferrer"' : "";
-                return `<a href="${safeUrl}"${targetAttr} class="nav-link"`;
-            }
-        );
+                    return `${p1}${processUrl("/")}${p3}logo${p5}${safeP6} ${hoverStyleVars}${p7}`;
+                },
+            )
+            .replace(
+                // 로고 내부 알맹이 스팬 컨텐츠도 Gradient 설정에 맞추어 최신화 교체
+                /(<a\s+href="\/[^"]*"\s+class="[^"]*"\s+style="[^"]*">)([\s\S]*?)(<\/a>)/i,
+                `$1${freshLogoHtml}$3`,
+            )
+            .replace(
+                /<a\s+href="[^"]*"(?:\s+target="[^"]*")?(?:\s+rel="[^"]*")?\s+class="nav-link"/gi,
+                (match) => {
+                    const navItem = linkItems[linkIdx++];
+                    if (!navItem) return match;
+                    const safeUrl = String(navItem.url || "/").replace(
+                        /"/g,
+                        "&quot;",
+                    );
+                    const targetAttr = navItem.openInNewTab
+                        ? ' target="_blank" rel="noopener noreferrer"'
+                        : "";
+                    return `<a href="${safeUrl}"${targetAttr} class="nav-link"`;
+                },
+            );
     });
 
     let logoHoverTransform = $derived(
@@ -745,17 +860,18 @@
             ? `scale(${header.logoHoverScale || 1.02})`
             : header.logoHoverEffect === "float"
               ? `translateY(-${header.logoHoverFloatOffset ?? 2}px)`
-              : "none"
+              : "none",
     );
     let logoHoverColorVal = $derived(
         header.logoHoverEffect === "color"
-            ? (header.logoHoverColor?.value || "var(--accent-color, var(--primary-color))")
-            : "currentcolor"
+            ? header.logoHoverColor?.value ||
+                  "var(--accent-color, var(--primary-color))"
+            : "currentcolor",
     );
     let logoHoverShadowVal = $derived(
         header.logoHoverShadowEnabled
             ? `0 2px 8px ${header.logoHoverShadowColor?.value || "rgba(0, 0, 0, 0.15)"}`
-            : "none"
+            : "none",
     );
 
     let useBottomFade = $derived(header.useBottomFade ?? false);
@@ -775,8 +891,6 @@
               ? "right"
               : "left",
     );
-
-
 </script>
 
 <header
@@ -816,13 +930,22 @@
         --nav-gap: {currentNavSpacing};
         --nav-text-color: {header.navTextColor || 'inherit'};
         --nav-hover-text: {header.navHoverTextColor || 'var(--primary-color)'};
-        --nav-hover-bg: {getBgValue(header.navHoverBackground) || 'rgba(0,0,0,0.05)'};
-        --mobile-header-height: {baseHeader.mobile?.height || baseHeader.height || '64px'};
-        --mobile-logo-font-size: {baseHeader.mobile?.logoFontSize || baseHeader.logoFontSize || '1.5rem'};
-        --mobile-bg-opacity: {normalizedHeaderBg.mobile?.opacity ?? normalizedHeaderBg.opacity};
-        --mobile-bg-layer-blur: {normalizedHeaderBg.mobile?.layerBlur ?? normalizedHeaderBg.layerBlur}px;
-        --mobile-header-overlay-color: {normalizedHeaderBg.mobile?.overlayColor || normalizedHeaderBg.overlayColor};
-        --mobile-header-overlay-opacity: {normalizedHeaderBg.mobile?.overlayOpacity ?? normalizedHeaderBg.overlayOpacity};
+        --nav-hover-bg: {getBgValue(header.navHoverBackground) ||
+        'rgba(0,0,0,0.05)'};
+        --mobile-header-height: {baseHeader.mobile?.height ||
+        baseHeader.height ||
+        '64px'};
+        --mobile-logo-font-size: {baseHeader.mobile?.logoFontSize ||
+        baseHeader.logoFontSize ||
+        '1.5rem'};
+        --mobile-bg-opacity: {normalizedHeaderBg.mobile?.opacity ??
+        normalizedHeaderBg.opacity};
+        --mobile-bg-layer-blur: {normalizedHeaderBg.mobile?.layerBlur ??
+        normalizedHeaderBg.layerBlur}px;
+        --mobile-header-overlay-color: {normalizedHeaderBg.mobile
+        ?.overlayColor || normalizedHeaderBg.overlayColor};
+        --mobile-header-overlay-opacity: {normalizedHeaderBg.mobile
+        ?.overlayOpacity ?? normalizedHeaderBg.overlayOpacity};
 
         /* 데스크탑 및 가변 디자인 패딩/간격 */
         --logo-padding-top: {currentLogoPadding.top}px;
@@ -835,15 +958,33 @@
         --nav-padding-left: {currentNavPadding.left}px;
 
         /* 모바일 디자인 패딩/간격 */
-        --mobile-logo-padding-top: {baseHeader.mobile?.logoPadding?.top ?? baseHeader.logoPadding?.top ?? 0}px;
-        --mobile-logo-padding-right: {baseHeader.mobile?.logoPadding?.right ?? baseHeader.logoPadding?.right ?? 0}px;
-        --mobile-logo-padding-bottom: {baseHeader.mobile?.logoPadding?.bottom ?? baseHeader.logoPadding?.bottom ?? 0}px;
-        --mobile-logo-padding-left: {baseHeader.mobile?.logoPadding?.left ?? baseHeader.logoPadding?.left ?? 0}px;
-        --mobile-nav-padding-top: {baseHeader.mobile?.navPadding?.top ?? baseHeader.navPadding?.top ?? 0}px;
-        --mobile-nav-padding-right: {baseHeader.mobile?.navPadding?.right ?? baseHeader.navPadding?.right ?? 0}px;
-        --mobile-nav-padding-bottom: {baseHeader.mobile?.navPadding?.bottom ?? baseHeader.navPadding?.bottom ?? 0}px;
-        --mobile-nav-padding-left: {baseHeader.mobile?.navPadding?.left ?? baseHeader.navPadding?.left ?? 0}px;
-        --mobile-nav-gap: {baseHeader.mobile?.navSpacing || baseHeader.navSpacing || '1.5rem'};
+        --mobile-logo-padding-top: {baseHeader.mobile?.logoPadding?.top ??
+        baseHeader.logoPadding?.top ??
+        0}px;
+        --mobile-logo-padding-right: {baseHeader.mobile?.logoPadding?.right ??
+        baseHeader.logoPadding?.right ??
+        0}px;
+        --mobile-logo-padding-bottom: {baseHeader.mobile?.logoPadding?.bottom ??
+        baseHeader.logoPadding?.bottom ??
+        0}px;
+        --mobile-logo-padding-left: {baseHeader.mobile?.logoPadding?.left ??
+        baseHeader.logoPadding?.left ??
+        0}px;
+        --mobile-nav-padding-top: {baseHeader.mobile?.navPadding?.top ??
+        baseHeader.navPadding?.top ??
+        0}px;
+        --mobile-nav-padding-right: {baseHeader.mobile?.navPadding?.right ??
+        baseHeader.navPadding?.right ??
+        0}px;
+        --mobile-nav-padding-bottom: {baseHeader.mobile?.navPadding?.bottom ??
+        baseHeader.navPadding?.bottom ??
+        0}px;
+        --mobile-nav-padding-left: {baseHeader.mobile?.navPadding?.left ??
+        baseHeader.navPadding?.left ??
+        0}px;
+        --mobile-nav-gap: {baseHeader.mobile?.navSpacing ||
+        baseHeader.navSpacing ||
+        '1.5rem'};
     "
 >
     <div
@@ -853,7 +994,11 @@
         class:header-two-line={isTwoLine}
         style="
             --header-side-margin: {header.sideMargin || '0px'};
-            --logo-align-self: {currentLogoAlignment === 'left' ? 'flex-start' : currentLogoAlignment === 'right' ? 'flex-end' : 'center'};
+            --logo-align-self: {currentLogoAlignment === 'left'
+            ? 'flex-start'
+            : currentLogoAlignment === 'right'
+              ? 'flex-end'
+              : 'center'};
         "
     >
         <!-- Background Layer -->
@@ -885,54 +1030,186 @@
                 onclick={closeMenu}
                 style="{logoStyle}; --logo-hover-transform: {logoHoverTransform}; --logo-hover-color: {logoHoverColorVal}; --logo-hover-shadow: {logoHoverShadowVal};"
             >
-            {#if header.logoColor?.type === "gradient"}
-                <span style={logoGradientStyle}>{logoText}</span>
-            {:else}
-                {logoText}
-            {/if}
-        </a>
+                {#if header.logoColor?.type === "gradient"}
+                    <span style={logoGradientStyle}>{logoText}</span>
+                {:else}
+                    {logoText}
+                {/if}
+            </a>
 
-        <!-- Right side: Nav, Category, Auth -->
-        <div
-            class="header-right desktop-only"
-            style="
+            <!-- Right side: Nav, Category, Auth -->
+            <div
+                class="header-right desktop-only"
+                style="
             "
-        >
-            <nav class="header-nav" style={navStyle}>
-                {#each desktopNav as item}
-                    {#if item.type === "category_drawer"}
-                        <div class="category-dropdown-wrapper">
-                            <button
-                                class="nav-link category-toggle"
-                                onclick={(e) =>
-                                    toggleCategoryDropdown(e, item.id)}
-                                class:active={openDropdownId === item.id}
+            >
+                <nav class="header-nav" style={navStyle}>
+                    {#each desktopNav as item}
+                        {#if item.type === "category_drawer"}
+                            <div class="category-dropdown-wrapper">
+                                <button
+                                    class="nav-link category-toggle"
+                                    onclick={(e) =>
+                                        toggleCategoryDropdown(e, item.id)}
+                                    class:active={openDropdownId === item.id}
+                                    style="color: {header.navTextColor ||
+                                        'inherit'}"
+                                >
+                                    {#if item.icon && navIconSvgs[item.id]}
+                                        <span
+                                            class="nav-icon-wrapper flex items-center"
+                                        >
+                                            {@html navIconSvgs[item.id]}
+                                        </span>
+                                    {:else}
+                                        <FolderTree size={18} />
+                                    {/if}
+                                    <span>
+                                        {$t(item.label || "blog.nav.category")}
+                                    </span>
+                                    <div
+                                        class="arrow"
+                                        class:rotate={openDropdownId ===
+                                            item.id}
+                                    >
+                                        <ChevronDown size={14} />
+                                    </div>
+                                </button>
+
+                                {#if openDropdownId === item.id}
+                                    <div
+                                        class="category-dropdown-panel"
+                                        transition:slide={{
+                                            duration: 200,
+                                            axis: "y",
+                                        }}
+                                        onclick={(e) => e.stopPropagation()}
+                                    >
+                                        <div class="dropdown-inner">
+                                            {#each categories as category}
+                                                <a
+                                                    href={processUrl(
+                                                        `/${category.slug}`,
+                                                    )}
+                                                    class="dropdown-item"
+                                                    onclick={() =>
+                                                        (openDropdownId = null)}
+                                                >
+                                                    <span class="cat-name">
+                                                        {category.name}
+                                                    </span>
+                                                    <span class="cat-count">
+                                                        {category.postCount}
+                                                    </span>
+                                                </a>
+                                            {/each}
+                                        </div>
+                                    </div>
+                                {/if}
+                            </div>
+                        {:else}
+                            <a
+                                href={item.url}
+                                target={item.openInNewTab
+                                    ? "_blank"
+                                    : undefined}
+                                rel={item.openInNewTab
+                                    ? "noopener noreferrer"
+                                    : undefined}
+                                class="nav-link"
                                 style="color: {header.navTextColor ||
-                                    'inherit'}"
+                                    'inherit'}; {useTextShadow
+                                    ? 'text-shadow: 0 1px 3px rgba(0,0,0,0.15);'
+                                    : ''}; align-self: var(--nav-v-align, center);"
                             >
                                 {#if item.icon && navIconSvgs[item.id]}
-                                    <span class="nav-icon-wrapper flex items-center">
+                                    <span
+                                        class="nav-icon-wrapper flex items-center"
+                                    >
                                         {@html navIconSvgs[item.id]}
                                     </span>
-                                {:else}
-                                    <FolderTree size={18} />
                                 {/if}
-                                <span
-                                    >{$t(
-                                        item.label || "blog.nav.category",
-                                    )}</span
-                                >
+                                <span>{item.label}</span>
+                            </a>
+                        {/if}
+                    {/each}
+
+                    <!-- Integrated System Items -->
+                    {#if header.showLanguageSwitcher !== false && $page.data.languages && $page.data.languages.length > 1}
+                        <div
+                            class="lang-dropdown-wrapper"
+                            style="position: relative;"
+                        >
+                            <button
+                                class="nav-link lang-toggle"
+                                onclick={(e) => {
+                                    e.stopPropagation();
+                                    isLangMenuOpen = !isLangMenuOpen;
+                                }}
+                                style="color: {header.navTextColor ||
+                                    'inherit'}; {useTextShadow
+                                    ? 'text-shadow: 0 1px 3px rgba(0,0,0,0.15);'
+                                    : ''}"
+                            >
+                                <Globe size={18} />
+                                <span>
+                                    {$page.data.languages.find(
+                                        (l: any) => l.code === $page.data.lang,
+                                    )?.name || "Language"}
+                                </span>
                                 <div
                                     class="arrow"
-                                    class:rotate={openDropdownId === item.id}
+                                    class:rotate={isLangMenuOpen}
                                 >
                                     <ChevronDown size={14} />
                                 </div>
                             </button>
-
-                            {#if openDropdownId === item.id}
+                            {#if showLangTooltip && tooltipTargetLang && !isLangMenuOpen}
                                 <div
-                                    class="category-dropdown-panel"
+                                    class="lang-suggest-tooltip"
+                                    transition:fly={{ y: -6, duration: 220 }}
+                                    onclick={(e) => e.stopPropagation()}
+                                    role="tooltip"
+                                >
+                                    <div class="tooltip-arrow"></div>
+                                    <div class="tooltip-body">
+                                        <span class="tooltip-text">
+                                            {tooltipTargetLang.code === "ja"
+                                                ? "日本語で表示しますか？"
+                                                : tooltipTargetLang.code ===
+                                                    "en"
+                                                  ? "View in English?"
+                                                  : `${tooltipTargetLang.name}?`}
+                                        </span>
+                                        <div class="tooltip-actions">
+                                            <a
+                                                href={tooltipSwitchUrl}
+                                                data-sveltekit-reload
+                                                onclick={handleTooltipSwitch}
+                                                class="tooltip-switch-btn"
+                                            >
+                                                {tooltipTargetLang.code === "ja"
+                                                    ? "切り替える"
+                                                    : tooltipTargetLang.code ===
+                                                        "en"
+                                                      ? "Switch"
+                                                      : "View"}
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onclick={dismissLangTooltip}
+                                                class="tooltip-close-btn"
+                                                aria-label="Close"
+                                            >
+                                                <X size={13} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            {/if}
+                            {#if isLangMenuOpen}
+                                <div
+                                    class="lang-dropdown-panel"
                                     transition:slide={{
                                         duration: 200,
                                         axis: "y",
@@ -940,192 +1217,82 @@
                                     onclick={(e) => e.stopPropagation()}
                                 >
                                     <div class="dropdown-inner">
-                                        {#each categories as category}
+                                        {#each $page.data.languages as lang}
+                                            {@const finalUrl =
+                                                getLangSwitchUrl(lang)}
                                             <a
-                                                href={processUrl(
-                                                    `/${category.slug}`,
-                                                )}
+                                                href={finalUrl}
+                                                data-sveltekit-reload
                                                 class="dropdown-item"
+                                                class:active={$page.data
+                                                    .lang === lang.code}
                                                 onclick={() =>
-                                                    (openDropdownId = null)}
+                                                    (isLangMenuOpen = false)}
                                             >
-                                                <span class="cat-name"
-                                                    >{category.name}</span
-                                                >
-                                                <span class="cat-count"
-                                                    >{category.postCount}</span
-                                                >
+                                                <span class="cat-name">
+                                                    {lang.name}
+                                                </span>
+                                                {#if $page.data.lang === lang.code}
+                                                    <span class="check">✓</span>
+                                                {/if}
                                             </a>
                                         {/each}
                                     </div>
                                 </div>
                             {/if}
                         </div>
-                    {:else}
-                        <a
-                            href={item.url}
-                            target={item.openInNewTab ? "_blank" : undefined}
-                            rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-                            class="nav-link"
-                            style="color: {header.navTextColor ||
-                                'inherit'}; {useTextShadow
-                                ? 'text-shadow: 0 1px 3px rgba(0,0,0,0.15);'
-                                : ''}; align-self: var(--nav-v-align, center);"
-                        >
-                            {#if item.icon && navIconSvgs[item.id]}
-                                <span class="nav-icon-wrapper flex items-center">
-                                    {@html navIconSvgs[item.id]}
-                                </span>
-                            {/if}
-                            <span>{item.label}</span>
-                        </a>
                     {/if}
-                {/each}
 
-                <!-- Integrated System Items -->
-                {#if header.showLanguageSwitcher !== false && $page.data.languages && $page.data.languages.length > 1}
-                    <div
-                        class="lang-dropdown-wrapper"
-                        style="position: relative;"
-                    >
-                        <button
-                            class="nav-link lang-toggle"
-                            onclick={(e) => {
-                                e.stopPropagation();
-                                isLangMenuOpen = !isLangMenuOpen;
-                            }}
-                            style="color: {header.navTextColor ||
-                                'inherit'}; {useTextShadow
-                                ? 'text-shadow: 0 1px 3px rgba(0,0,0,0.15);'
-                                : ''}"
-                        >
-                            <Globe size={18} />
+                    <!-- B. 클라이언트 사이드 로그인 상태 바인딩 영역 (Portal용) -->
+                    <div id="auth-group-portal" class="auth-group desktop-only">
+                        {#if user}
                             <span
-                                >{$page.data.languages.find(
-                                    (l: any) => l.code === $page.data.lang,
-                                )?.name || "Language"}</span
+                                class="user-name"
+                                style={useTextShadow
+                                    ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
+                                    : ""}
                             >
-                            <div class="arrow" class:rotate={isLangMenuOpen}>
-                                <ChevronDown size={14} />
-                            </div>
-                        </button>
-                        {#if showLangTooltip && tooltipTargetLang && !isLangMenuOpen}
-                            <div
-                                class="lang-suggest-tooltip"
-                                transition:fly={{ y: -6, duration: 220 }}
-                                onclick={(e) => e.stopPropagation()}
-                                role="tooltip"
+                                {user.name}
+                            </span>
+                            <a
+                                href={processUrl("/profile")}
+                                class="login-link"
+                                style={useTextShadow
+                                    ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
+                                    : ""}
                             >
-                                <div class="tooltip-arrow"></div>
-                                <div class="tooltip-body">
-                                    <span class="tooltip-text">
-                                        {tooltipTargetLang.code === 'ja'
-                                            ? '日本語で表示しますか？'
-                                            : (tooltipTargetLang.code === 'en'
-                                                ? 'View in English?'
-                                                : `${tooltipTargetLang.name}?`)}
-                                    </span>
-                                    <div class="tooltip-actions">
-                                        <a
-                                            href={tooltipSwitchUrl}
-                                            data-sveltekit-reload
-                                            onclick={handleTooltipSwitch}
-                                            class="tooltip-switch-btn"
-                                        >
-                                            {tooltipTargetLang.code === 'ja' ? '切り替える' : (tooltipTargetLang.code === 'en' ? 'Switch' : 'View')}
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onclick={dismissLangTooltip}
-                                            class="tooltip-close-btn"
-                                            aria-label="Close"
-                                        >
-                                            <X size={13} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        {/if}
-                        {#if isLangMenuOpen}
-                            <div
-                                class="lang-dropdown-panel"
-                                transition:slide={{ duration: 200, axis: "y" }}
-                                onclick={(e) => e.stopPropagation()}
+                                <span>
+                                    {typeof header.profileLabel === "object"
+                                        ? header.profileLabel[lang] ||
+                                          header.profileLabel["ko"] ||
+                                          "Profile"
+                                        : $t("blog.nav.profile", {
+                                              default: "내 정보",
+                                          })}
+                                </span>
+                            </a>
+                        {:else}
+                            <a
+                                href={processUrl("/login")}
+                                class="login-link"
+                                style={useTextShadow
+                                    ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
+                                    : ""}
                             >
-                                <div class="dropdown-inner">
-                                    {#each $page.data.languages as lang}
-                                        {@const finalUrl = getLangSwitchUrl(lang)}
-                                        <a
-                                            href={finalUrl}
-                                            data-sveltekit-reload
-                                            class="dropdown-item"
-                                            class:active={$page.data.lang ===
-                                                lang.code}
-                                            onclick={() =>
-                                                (isLangMenuOpen = false)}
-                                        >
-                                            <span class="cat-name"
-                                                >{lang.name}</span
-                                            >
-                                            {#if $page.data.lang === lang.code}
-                                                <span class="check">✓</span>
-                                            {/if}
-                                        </a>
-                                    {/each}
-                                </div>
-                            </div>
+                                <span>
+                                    {typeof header.loginLabel === "object"
+                                        ? header.loginLabel[lang] ||
+                                          header.loginLabel["ko"] ||
+                                          "Login"
+                                        : $t("blog.nav.login", {
+                                              default: "로그인",
+                                          })}
+                                </span>
+                            </a>
                         {/if}
                     </div>
-                {/if}
-
-                <!-- B. 클라이언트 사이드 로그인 상태 바인딩 영역 (Portal용) -->
-                <div id="auth-group-portal" class="auth-group desktop-only">
-                    {#if user}
-                        <span
-                            class="user-name"
-                            style={useTextShadow
-                                ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
-                                : ""}>{user.name}</span
-                        >
-                        <a
-                            href={processUrl("/profile")}
-                            class="login-link"
-                            style={useTextShadow
-                                ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
-                                : ""}
-                        >
-                            <span>
-                                {typeof header.profileLabel === "object"
-                                    ? header.profileLabel[lang] ||
-                                      header.profileLabel["ko"] ||
-                                      "Profile"
-                                    : $t("blog.nav.profile", {
-                                          default: "내 정보",
-                                      })}
-                            </span>
-                        </a>
-                    {:else}
-                        <a
-                            href={processUrl("/login")}
-                            class="login-link"
-                            style={useTextShadow
-                                ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
-                                : ""}
-                        >
-                            <span>
-                                {typeof header.loginLabel === "object"
-                                    ? header.loginLabel[lang] ||
-                                      header.loginLabel["ko"] ||
-                                      "Login"
-                                    : $t("blog.nav.login", {
-                                          default: "로그인",
-                                      })}
-                            </span>
-                        </a>
-                    {/if}
-                </div>
-            </nav>
-        </div>
+                </nav>
+            </div>
         {/if}
 
         <!-- Dynamic Auth Group (Desktop Only) - Sibling for static HTML mode -->
@@ -1149,11 +1316,11 @@
                                 : ''}"
                         >
                             <Globe size={18} />
-                            <span
-                                >{$page.data.languages.find(
+                            <span>
+                                {$page.data.languages.find(
                                     (l: any) => l.code === $page.data.lang,
-                                )?.name || "Language"}</span
-                            >
+                                )?.name || "Language"}
+                            </span>
                             <div class="arrow" class:rotate={isLangMenuOpen}>
                                 <ChevronDown size={14} />
                             </div>
@@ -1168,11 +1335,11 @@
                                 <div class="tooltip-arrow"></div>
                                 <div class="tooltip-body">
                                     <span class="tooltip-text">
-                                        {tooltipTargetLang.code === 'ja'
-                                            ? '日本語で表示しますか？'
-                                            : (tooltipTargetLang.code === 'en'
-                                                ? 'View in English?'
-                                                : `${tooltipTargetLang.name}?`)}
+                                        {tooltipTargetLang.code === "ja"
+                                            ? "日本語で表示しますか？"
+                                            : tooltipTargetLang.code === "en"
+                                              ? "View in English?"
+                                              : `${tooltipTargetLang.name}?`}
                                     </span>
                                     <div class="tooltip-actions">
                                         <a
@@ -1181,7 +1348,12 @@
                                             onclick={handleTooltipSwitch}
                                             class="tooltip-switch-btn"
                                         >
-                                            {tooltipTargetLang.code === 'ja' ? '切り替える' : (tooltipTargetLang.code === 'en' ? 'Switch' : 'View')}
+                                            {tooltipTargetLang.code === "ja"
+                                                ? "切り替える"
+                                                : tooltipTargetLang.code ===
+                                                    "en"
+                                                  ? "Switch"
+                                                  : "View"}
                                         </a>
                                         <button
                                             type="button"
@@ -1203,7 +1375,8 @@
                             >
                                 <div class="dropdown-inner">
                                     {#each $page.data.languages as lang}
-                                        {@const finalUrl = getLangSwitchUrl(lang)}
+                                        {@const finalUrl =
+                                            getLangSwitchUrl(lang)}
                                         <a
                                             href={finalUrl}
                                             data-sveltekit-reload
@@ -1213,9 +1386,9 @@
                                             onclick={() =>
                                                 (isLangMenuOpen = false)}
                                         >
-                                            <span class="cat-name"
-                                                >{lang.name}</span
-                                            >
+                                            <span class="cat-name">
+                                                {lang.name}
+                                            </span>
                                             {#if $page.data.lang === lang.code}
                                                 <span class="check">✓</span>
                                             {/if}
@@ -1232,8 +1405,10 @@
                         class="user-name"
                         style={useTextShadow
                             ? "text-shadow: 0 1px 3px rgba(0,0,0,0.15);"
-                            : ""}>{user.name}</span
+                            : ""}
                     >
+                        {user.name}
+                    </span>
                     <a
                         href={processUrl("/profile")}
                         class="login-link"
@@ -1320,11 +1495,11 @@
                     <div class="tooltip-arrow"></div>
                     <div class="tooltip-body">
                         <span class="tooltip-text">
-                            {tooltipTargetLang.code === 'ja'
-                                ? '日本語で表示しますか？'
-                                : (tooltipTargetLang.code === 'en'
-                                    ? 'View in English?'
-                                    : `${tooltipTargetLang.name}?`)}
+                            {tooltipTargetLang.code === "ja"
+                                ? "日本語で表示しますか？"
+                                : tooltipTargetLang.code === "en"
+                                  ? "View in English?"
+                                  : `${tooltipTargetLang.name}?`}
                         </span>
                         <div class="tooltip-actions">
                             <a
@@ -1333,7 +1508,11 @@
                                 onclick={handleTooltipSwitch}
                                 class="tooltip-switch-btn"
                             >
-                                {tooltipTargetLang.code === 'ja' ? '切り替える' : (tooltipTargetLang.code === 'en' ? 'Switch' : 'View')}
+                                {tooltipTargetLang.code === "ja"
+                                    ? "切り替える"
+                                    : tooltipTargetLang.code === "en"
+                                      ? "Switch"
+                                      : "View"}
                             </a>
                             <button
                                 type="button"
@@ -1362,9 +1541,9 @@
     <div class="mobile-nav-drawer" transition:fly={{ x: 300, duration: 300 }}>
         <div class="drawer-header">
             <div class="logo-mini">{logoText}</div>
-            <button onclick={closeMenu} class="close-btn"
-                ><X size={24} /></button
-            >
+            <button onclick={closeMenu} class="close-btn">
+                <X size={24} />
+            </button>
         </div>
 
         <div class="drawer-content">
@@ -1377,9 +1556,9 @@
                             </div>
                             <div class="user-details">
                                 <span class="u-name">{user.name}</span>
-                                <span class="u-role"
-                                    >{$t("blog.common.welcome")}</span
-                                >
+                                <span class="u-role">
+                                    {$t("blog.common.welcome")}
+                                </span>
                             </div>
                         </div>
                     {:else}
@@ -1401,23 +1580,33 @@
                             <div class="mobile-category-wrapper">
                                 <div class="mobile-category-title-bar">
                                     {#if item.icon && navIconSvgs[item.id]}
-                                        <span class="nav-icon-wrapper flex items-center">
+                                        <span
+                                            class="nav-icon-wrapper flex items-center"
+                                        >
                                             {@html navIconSvgs[item.id]}
                                         </span>
                                     {:else}
                                         <FolderTree size={16} />
                                     {/if}
-                                    <span>{$t(item.label || "blog.nav.category")}</span>
+                                    <span>
+                                        {$t(item.label || "blog.nav.category")}
+                                    </span>
                                 </div>
                                 <div class="mobile-category-list">
                                     {#each categories as category}
                                         <a
-                                            href={processUrl(`/${category.slug}`)}
+                                            href={processUrl(
+                                                `/${category.slug}`,
+                                            )}
                                             onclick={closeMenu}
                                             class="mobile-category-item"
                                         >
-                                            <span class="cat-name">{category.name}</span>
-                                            <span class="cat-count">{category.postCount}</span>
+                                            <span class="cat-name">
+                                                {category.name}
+                                            </span>
+                                            <span class="cat-count">
+                                                {category.postCount}
+                                            </span>
                                         </a>
                                     {/each}
                                 </div>
@@ -1425,13 +1614,19 @@
                         {:else}
                             <a
                                 href={item.url}
-                                target={item.openInNewTab ? "_blank" : undefined}
-                                rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+                                target={item.openInNewTab
+                                    ? "_blank"
+                                    : undefined}
+                                rel={item.openInNewTab
+                                    ? "noopener noreferrer"
+                                    : undefined}
                                 onclick={closeMenu}
                             >
                                 <div class="flex items-center gap-3">
                                     {#if item.icon && navIconSvgs[item.id]}
-                                        <span class="nav-icon-wrapper flex items-center">
+                                        <span
+                                            class="nav-icon-wrapper flex items-center"
+                                        >
                                             {@html navIconSvgs[item.id]}
                                         </span>
                                     {/if}
@@ -1474,19 +1669,22 @@
                             href={processUrl("/profile")}
                             class="btn-full"
                             onclick={closeMenu}
-                            >{$t("blog.nav.profile_manage")}</a
                         >
+                            {$t("blog.nav.profile_manage")}
+                        </a>
                     {:else}
                         <a
                             href={processUrl("/login")}
                             class="btn-full primary"
-                            onclick={closeMenu}>{$t("blog.nav.login")}</a
+                            onclick={closeMenu}
                         >
+                            {$t("blog.nav.login")}
+                        </a>
                     {/if}
                 {:else}
-                    <button class="btn-full" onclick={closeMenu}
-                        >{$t("blog.common.close")}</button
-                    >
+                    <button class="btn-full" onclick={closeMenu}>
+                        {$t("blog.common.close")}
+                    </button>
                 {/if}
             </div>
         </div>
@@ -1557,8 +1755,12 @@
             transition: none !important;
             position: sticky !important;
             top: 0 !important;
-            --header-overlay-color: var(--mobile-header-overlay-color) !important;
-            --header-overlay-opacity: var(--mobile-header-overlay-opacity) !important;
+            --header-overlay-color: var(
+                --mobile-header-overlay-color
+            ) !important;
+            --header-overlay-opacity: var(
+                --mobile-header-overlay-opacity
+            ) !important;
             --header-layer-blur: var(--mobile-bg-layer-blur) !important;
             --header-opacity: var(--mobile-bg-opacity) !important;
         }
@@ -1580,7 +1782,9 @@
             padding: 8px clamp(12px, var(--side-margin), 24px) !important;
             box-sizing: border-box;
             max-width: 100% !important;
-            width: calc(100% - 2 * var(--safe-side-margin-mobile, 0px)) !important;
+            width: calc(
+                100% - 2 * var(--safe-side-margin-mobile, 0px)
+            ) !important;
             margin: var(--safe-top-margin-mobile, 0px) auto 0 !important;
         }
         :global(.logo) {
@@ -1726,17 +1930,20 @@
 
         /* GPU 격리 및 스프링 감속 트랜지션 내장 */
         will-change: transform, color, text-shadow;
-        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), 
-                    color 0.3s ease, 
-                    text-shadow 0.3s ease,
-                    padding 0.3s ease;
+        transition:
+            transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+            color 0.3s ease,
+            text-shadow 0.3s ease,
+            padding 0.3s ease;
     }
 
     /* 호버 시 외부(인라인)에서 전달되는 가변 변수값만 적용되도록 연동 */
     :global(.logo:hover) {
         transform: var(--logo-hover-transform, none) !important;
         color: var(--logo-hover-color, inherit) !important;
-        filter: drop-shadow(var(--logo-hover-shadow, 0 0 0 transparent)) !important;
+        filter: drop-shadow(
+            var(--logo-hover-shadow, 0 0 0 transparent)
+        ) !important;
     }
 
     /* 호버 색상이 그라데이션일 때 내부 텍스트 span 클리핑 페이드 연동 */
@@ -1766,7 +1973,9 @@
         padding-bottom: var(--nav-padding-bottom);
         padding-left: var(--nav-padding-left);
         gap: var(--nav-gap);
-        transition: padding 0.3s ease, gap 0.3s ease;
+        transition:
+            padding 0.3s ease,
+            gap 0.3s ease;
         flex-wrap: wrap; /* 가로폭이 좁아질 때 우측 밖으로 삐져나가지 않고 자연스럽게 줄바꿈 유도 */
     }
 
@@ -1781,7 +1990,8 @@
     }
     /* 중앙정렬 로고의 호버 오프셋 앵커 축 변형 대입 규칙 1세트 */
     .header-inner.logo-centered :global(.logo:hover) {
-        transform: translate(-50%, var(--logo-center-y-trans, -50%)) var(--logo-hover-transform, scale(1)) !important;
+        transform: translate(-50%, var(--logo-center-y-trans, -50%))
+            var(--logo-hover-transform, scale(1)) !important;
         text-shadow: var(--logo-hover-shadow, none) !important;
     }
     /* 사용자가 설정한 nav-align 정렬 변수값을 그대로 상속받아 정렬하되, 로그인 영역만 우측 끝에 띄움 */
@@ -2053,11 +2263,18 @@
     /* 태블릿 / 소형 데스크톱 환경 (769px ~ 1024px) 최적화 */
     @media (min-width: 769px) and (max-width: 1024px) {
         :global(.header-nav) {
-            gap: max(0.5rem, calc(var(--nav-gap) * 0.6)) !important; /* 메뉴 간격을 원설정의 60% 수준으로 자동 압축 */
+            gap: max(
+                0.5rem,
+                calc(var(--nav-gap) * 0.6)
+            ) !important; /* 메뉴 간격을 원설정의 60% 수준으로 자동 압축 */
         }
         :global(.nav-link) {
             padding: clamp(0.3em, 0.8vw, 0.5em) clamp(0.4em, 1.2vw, 0.75rem) !important; /* 패딩 유기적 스케일 */
-            font-size: clamp(calc(var(--base-font-size) * 0.82), 1.1vw, calc(var(--base-font-size) * 0.95)) !important; /* 글로벌 폰트 사이즈 비례 조절 */
+            font-size: clamp(
+                calc(var(--base-font-size) * 0.82),
+                1.1vw,
+                calc(var(--base-font-size) * 0.95)
+            ) !important; /* 글로벌 폰트 사이즈 비례 조절 */
         }
     }
 
@@ -2373,7 +2590,9 @@
         color: var(--text-color, #1e293b);
         border: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
         border-radius: 10px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+        box-shadow:
+            0 10px 25px -5px rgba(0, 0, 0, 0.15),
+            0 4px 10px -2px rgba(0, 0, 0, 0.05);
         padding: 6px 10px;
         font-family: var(--base-font-family, inherit);
         white-space: nowrap;
@@ -2420,7 +2639,9 @@
         padding: 3px 8px;
         border-radius: 6px;
         text-decoration: none;
-        transition: opacity 0.2s, transform 0.1s;
+        transition:
+            opacity 0.2s,
+            transform 0.1s;
     }
 
     .tooltip-switch-btn:hover {
@@ -2438,7 +2659,9 @@
         cursor: pointer;
         padding: 3px;
         border-radius: 4px;
-        transition: background 0.15s, color 0.15s;
+        transition:
+            background 0.15s,
+            color 0.15s;
     }
 
     .tooltip-close-btn:hover {

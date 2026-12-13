@@ -22,16 +22,30 @@
 
     const showPostCount = $derived(config?.showPostCount ?? true);
 
-    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
+    const getLocalizedUrl = (path: string) =>
+        localizePath(
+            path,
+            getValidLangParam($page.params.lang, $page.data.languages),
+        );
 </script>
 
-<ul class="category-list-widget widget-categories-list" data-widget-list="categories">
+<ul
+    class="category-list-widget widget-categories-list"
+    data-widget-list="categories"
+>
     {#each categories as category}
         <li class="category-item" data-category-slug={category.slug}>
-            <a href={getLocalizedUrl(`/${category.slug}`)} class="category-link" title={category.name} aria-label={category.name}>
+            <a
+                href={getLocalizedUrl(`/${category.slug}`)}
+                class="category-link"
+                title={category.name}
+                aria-label={category.name}
+            >
                 <span class="category-name">{category.name}</span>
                 {#if showPostCount && (category.count !== undefined || category.postCount !== undefined)}
-                    <span class="category-count">({category.count ?? category.postCount ?? 0})</span>
+                    <span class="category-count">
+                        ({category.count ?? category.postCount ?? 0})
+                    </span>
                 {/if}
             </a>
         </li>

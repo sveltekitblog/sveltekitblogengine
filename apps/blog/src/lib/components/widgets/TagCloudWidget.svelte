@@ -19,9 +19,17 @@
     import { page } from "$app/stores";
     import { localizePath, getValidLangParam } from "$lib/utils";
 
-    let { tags, config = {}, cardFontSize }: { tags: string[]; config?: any; cardFontSize?: string } = $props();
+    let {
+        tags,
+        config = {},
+        cardFontSize,
+    }: { tags: string[]; config?: any; cardFontSize?: string } = $props();
 
-    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
+    const getLocalizedUrl = (path: string) =>
+        localizePath(
+            path,
+            getValidLangParam($page.params.lang, $page.data.languages),
+        );
 
     let currentPage = $state(1);
 
@@ -60,7 +68,13 @@
 <div class="tag-cloud-widget">
     <div class="tags-container">
         {#each displayTags as tag}
-            <a href={getLocalizedUrl(`/tags/${encodeURIComponent(tag)}`)} class="tag" style={cardFontSize ? `--tag-font-size: ${cardFontSize}` : undefined}>
+            <a
+                href={getLocalizedUrl(`/tags/${encodeURIComponent(tag)}`)}
+                class="tag"
+                style={cardFontSize
+                    ? `--tag-font-size: ${cardFontSize}`
+                    : undefined}
+            >
                 #{tag}
             </a>
         {/each}
@@ -68,18 +82,18 @@
 
     {#if totalPages > 1}
         <div class="tag-pagination">
-            <button 
-                class="page-btn" 
-                onclick={() => changePage(-1)} 
+            <button
+                class="page-btn"
+                onclick={() => changePage(-1)}
                 disabled={currentPage === 1}
                 aria-label="Previous Tags"
             >
                 &lt;&lt;
             </button>
             <span class="page-info">{currentPage} / {totalPages}</span>
-            <button 
-                class="page-btn" 
-                onclick={() => changePage(1)} 
+            <button
+                class="page-btn"
+                onclick={() => changePage(1)}
                 disabled={currentPage === totalPages}
                 aria-label="Next Tags"
             >

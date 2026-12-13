@@ -22,17 +22,39 @@
     import { page } from "$app/stores";
     let { posts }: { posts: Post[] } = $props();
 
-    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
+    const getLocalizedUrl = (path: string) =>
+        localizePath(
+            path,
+            getValidLangParam($page.params.lang, $page.data.languages),
+        );
 </script>
 
-<ul class="recent-posts-widget widget-posts-list" data-widget-list="recent-posts">
+<ul
+    class="recent-posts-widget widget-posts-list"
+    data-widget-list="recent-posts"
+>
     {#each posts as post}
         <li class="post-item" data-post-slug={post.slug}>
-            <a href={getLocalizedUrl(`/${post.categorySlug || 'all'}/${post.slug}`)} class="post-link" title={post.title} aria-label={post.title}>
+            <a
+                href={getLocalizedUrl(
+                    `/${post.categorySlug || "all"}/${post.slug}`,
+                )}
+                class="post-link"
+                title={post.title}
+                aria-label={post.title}
+            >
                 <span class="title post-title">{post.title}</span>
             </a>
             <div class="meta post-meta">
-                <time class="date post-date" datetime={post.displayDate || post.createdAt}>{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul')}</time>
+                <time
+                    class="date post-date"
+                    datetime={post.displayDate || post.createdAt}
+                >
+                    {formatDate(
+                        post.displayDate || post.createdAt,
+                        $page.data.settings?.timezone || "Asia/Seoul",
+                    )}
+                </time>
             </div>
         </li>
     {/each}

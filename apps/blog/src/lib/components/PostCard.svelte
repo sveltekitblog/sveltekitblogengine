@@ -26,13 +26,13 @@
         pcConfig = {},
         desktopPcConfig,
         mobilePcConfig,
-        index = 0
+        index = 0,
     }: {
         post: Post;
         pcConfig?: any;
         desktopPcConfig?: any;
         mobilePcConfig?: any;
-        index?: number
+        index?: number;
     } = $props();
 
     const dConfig = $derived(desktopPcConfig || pcConfig || {});
@@ -41,8 +41,12 @@
     const dLayout = $derived(dConfig.layout || "horizontal");
     const mLayout = $derived(mConfig.layout || "vertical");
 
-    const dImageRatio = $derived(dConfig.imageRatio || (dLayout === "horizontal" ? 40 : 50));
-    const mImageRatio = $derived(mConfig.imageRatio || (mLayout === "horizontal" ? 40 : 50));
+    const dImageRatio = $derived(
+        dConfig.imageRatio || (dLayout === "horizontal" ? 40 : 50),
+    );
+    const mImageRatio = $derived(
+        mConfig.imageRatio || (mLayout === "horizontal" ? 40 : 50),
+    );
 
     const dbDefaultLang = $derived($page.data.dbDefaultLang || "ko");
     let category = $derived(post.categorySlug || "all");
@@ -82,9 +86,14 @@
     // 레이아웃에 따른 최적화된 이미지 URL 단일 매핑 (캐시 성능 극대화 및 CLS 예방)
     let optimalSrc = $derived.by(() => {
         if (!post.featuredImage) return "";
-        const img = post.featuredImage.replace("maxresdefault.jpg", "hqdefault.jpg");
-        const desktopUrl = img.replace("/mobile/", "/desktop/").replace("/thumbnail/", "/desktop/");
-        
+        const img = post.featuredImage.replace(
+            "maxresdefault.jpg",
+            "hqdefault.jpg",
+        );
+        const desktopUrl = img
+            .replace("/mobile/", "/desktop/")
+            .replace("/thumbnail/", "/desktop/");
+
         if (dLayout === "horizontal" && mLayout === "horizontal") {
             return desktopUrl.replace("/desktop/", "/thumbnail/"); // 240px
         } else {
@@ -97,15 +106,16 @@
     let optimalWidth = 480;
     let optimalHeight = 270;
 
-    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($page.params.lang, $page.data.languages));
+    const getLocalizedUrl = (path: string) =>
+        localizePath(
+            path,
+            getValidLangParam($page.params.lang, $page.data.languages),
+        );
 
     // Svelte 5 룬(derived)으로 LCP 대상 여부를 스크립트 단에서 안전하게 연산
     const columns = $derived(Number(dConfig.columns) || 3);
     const isLcpTarget = $derived(
-        index < 4 ||
-        (dLayout === "horizontal" 
-            ? false 
-            : index < columns)
+        index < 4 || (dLayout === "horizontal" ? false : index < columns),
     );
 </script>
 
@@ -126,12 +136,14 @@
 "
 >
     <div class="card-inner">
-        <a 
-            href={getLocalizedUrl(`/${category}/${post.slug}`)} 
+        <a
+            href={getLocalizedUrl(`/${category}/${post.slug}`)}
             class="image-link"
         >
             <div
-                class="image-wrapper {post.thumbnailFit === 'contain' ? 'fit-contain' : 'fit-cover'}"
+                class="image-wrapper {post.thumbnailFit === 'contain'
+                    ? 'fit-contain'
+                    : 'fit-cover'}"
             >
                 {#if post.featuredImage}
                     <img
@@ -142,7 +154,11 @@
                         decoding="async"
                         width={optimalWidth}
                         height={optimalHeight}
-                        onerror={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/images/no_image_placeholder.webp"; }}
+                        onerror={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src =
+                                "/images/no_image_placeholder.webp";
+                        }}
                     />
                 {:else}
                     <img
@@ -158,7 +174,10 @@
             </div>
         </a>
         <div class="content">
-            <a href={getLocalizedUrl(`/${category}/${post.slug}`)} class="title-link">
+            <a
+                href={getLocalizedUrl(`/${category}/${post.slug}`)}
+                class="title-link"
+            >
                 <h2 class="title">{post.title}</h2>
             </a>
             <div class="excerpt">{post.excerpt || ""}</div>
@@ -178,14 +197,26 @@
                     {#if otherTranslations.length > 0}
                         <div class="lang-badges">
                             {#each otherTranslations as tr}
-                                <span class="lang-badge" title={$t(`common.lang.${tr.lang}`, { default: tr.lang })}>
-                                    {$t(`common.lang.short_${tr.lang}`, { default: tr.lang.toUpperCase() })}
+                                <span
+                                    class="lang-badge"
+                                    title={$t(`common.lang.${tr.lang}`, {
+                                        default: tr.lang,
+                                    })}
+                                >
+                                    {$t(`common.lang.short_${tr.lang}`, {
+                                        default: tr.lang.toUpperCase(),
+                                    })}
                                 </span>
                             {/each}
                         </div>
                     {/if}
                     <div class="stats" style="color: var(--pc-date-color);">
-                        <span class="stat-item" title={$t("blog.post.views_tooltip", { default: "조회수" })}>
+                        <span
+                            class="stat-item"
+                            title={$t("blog.post.views_tooltip", {
+                                default: "조회수",
+                            })}
+                        >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 width="14"
@@ -197,13 +228,19 @@
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 class="lucide lucide-eye"
-                                ><path
-                                    d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-                                /><circle cx="12" cy="12" r="3" /></svg
                             >
+                                <path
+                                    d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+                                /><circle cx="12" cy="12" r="3" />
+                            </svg>
                             {post.view_count || 0}
                         </span>
-                        <span class="stat-item" title={$t("blog.post.likes_tooltip", { default: "좋아요" })}>
+                        <span
+                            class="stat-item"
+                            title={$t("blog.post.likes_tooltip", {
+                                default: "좋아요",
+                            })}
+                        >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 width="14"
@@ -215,10 +252,11 @@
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 class="lucide lucide-heart"
-                                ><path
-                                    d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
-                                /></svg
                             >
+                                <path
+                                    d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+                                />
+                            </svg>
                             {post.like_count || 0}
                         </span>
                     </div>
@@ -228,15 +266,24 @@
                         ? ''
                         : 'with-opacity'}"
                     style="color: var(--pc-date-color);"
-                    >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul')}</time
                 >
+                    {formatDate(
+                        post.displayDate || post.createdAt,
+                        $page.data.settings?.timezone || "Asia/Seoul",
+                    )}
+                </time>
                 <time
                     class="post-date mobile-only {dConfig.metaOpacity === false
                         ? ''
                         : 'with-opacity'}"
                     style="color: var(--pc-date-color);"
-                    >{formatDate(post.displayDate || post.createdAt, $page.data.settings?.timezone || 'Asia/Seoul', false)}</time
                 >
+                    {formatDate(
+                        post.displayDate || post.createdAt,
+                        $page.data.settings?.timezone || "Asia/Seoul",
+                        false,
+                    )}
+                </time>
             </div>
         </div>
     </div>

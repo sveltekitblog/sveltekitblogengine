@@ -88,6 +88,7 @@
     {#if isDashboardOnly && !isLoginPage}
         <header class="mobile-dash-header">
             <div class="mobile-dash-brand">
+                <img src="/favicon.svg" alt="" width="22" height="22" class="mobile-dash-logo" />
                 <span class="mobile-dash-title">{t('admin.dashboard.mobile_header_title')}</span>
                 <select bind:value={adminLang.value} class="admin-lang-select mobile-lang">
                     <option value="ko">KO</option>
@@ -123,7 +124,7 @@
         <nav class="sidebar" class:collapsed={sidebarState.collapsed} aria-label="Admin Navigation">
             <div class="sidebar-header">
                 <div class="brand-group">
-                    <span class="brand-mark">S</span>
+                    <img src="/favicon.svg" alt="SKBE" width="28" height="28" class="brand-mark" />
                     {#if !sidebarState.collapsed}
                         <span class="brand-title">SKBE Admin</span>
                     {/if}
@@ -340,18 +341,11 @@
         min-width: 0;
     }
     .brand-mark {
-        width: 26px;
-        height: 26px;
-        border-radius: 6px;
-        background: var(--adm-accent, #18181B);
-        color: var(--adm-accent-fg, #FFFFFF);
-        font-size: 0.78rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        width: 28px;
+        height: 28px;
+        display: block;
         flex-shrink: 0;
-        letter-spacing: -0.02em;
+        object-fit: contain;
     }
     .brand-title {
         font-size: 0.85rem;
@@ -568,6 +562,14 @@
         display: flex;
         align-items: center;
         gap: 0.6rem;
+    }
+
+    .mobile-dash-logo {
+        width: 22px;
+        height: 22px;
+        display: block;
+        flex-shrink: 0;
+        object-fit: contain;
     }
 
     .mobile-dash-title {

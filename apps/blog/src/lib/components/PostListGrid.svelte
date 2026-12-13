@@ -20,7 +20,12 @@
     import PostCard from "$lib/components/PostCard.svelte";
     import { page as pageStore } from "$app/stores";
     import { t } from "$lib/i18n";
-    import { localizePath, parseWidgetConfig, extractDeviceConfig, getValidLangParam } from "$lib/utils";
+    import {
+        localizePath,
+        parseWidgetConfig,
+        extractDeviceConfig,
+        getValidLangParam,
+    } from "$lib/utils";
 
     let {
         data,
@@ -46,7 +51,14 @@
         paginationStyle: "default",
     };
 
-    const getLocalizedUrl = (path: string) => localizePath(path, getValidLangParam($pageStore.params.lang, $pageStore.data.languages));
+    const getLocalizedUrl = (path: string) =>
+        localizePath(
+            path,
+            getValidLangParam(
+                $pageStore.params.lang,
+                $pageStore.data.languages,
+            ),
+        );
 
     // Find PostContent widget
     let dWidget = $derived(
@@ -67,7 +79,9 @@
     let dParsed = $derived(parseWidgetConfig(dWidget?.config));
     let mParsed = $derived(parseWidgetConfig(mWidget?.config));
 
-    let desktopPcConfig = $derived(extractDeviceConfig(dParsed, "desktop", defaultPcConfig));
+    let desktopPcConfig = $derived(
+        extractDeviceConfig(dParsed, "desktop", defaultPcConfig),
+    );
     let mobilePcConfig = $derived(
         extractDeviceConfig(mParsed || dParsed, "mobile", defaultPcConfig),
     );
@@ -80,7 +94,9 @@
     // For pagination
     let pcConfig = $derived(isMobile ? mobilePcConfig : desktopPcConfig);
     let isMobile = $state(untrack(() => data?.isMobile ?? false));
-    let clientHasNextPage = $derived(hasNextPage || posts.length > pcConfig.itemsPerPage);
+    let clientHasNextPage = $derived(
+        hasNextPage || posts.length > pcConfig.itemsPerPage,
+    );
 
     onMount(() => {
         const media = window.matchMedia("(max-width: 768px)");
@@ -103,11 +119,21 @@
         --pc-d-card-bg: {desktopPcConfig.cardBg || '#ffffff'};
         --pc-d-card-text: {desktopPcConfig.cardTextColor || '#1e293b'};
         --pc-d-card-font-size: {desktopPcConfig.cardFontSize || '1rem'};
-        --pc-m-badge-bg: {mobilePcConfig.badgeBg || desktopPcConfig.badgeBg || '#e2e8f0'};
-        --pc-m-badge-color: {mobilePcConfig.badgeColor || desktopPcConfig.badgeColor || '#475569'};
-        --pc-m-card-bg: {mobilePcConfig.cardBg || desktopPcConfig.cardBg || '#ffffff'};
-        --pc-m-card-text: {mobilePcConfig.cardTextColor || desktopPcConfig.cardTextColor || '#1e293b'};
-        --pc-m-card-font-size: {mobilePcConfig.cardFontSize || desktopPcConfig.cardFontSize || '1rem'};
+        --pc-m-badge-bg: {mobilePcConfig.badgeBg ||
+            desktopPcConfig.badgeBg ||
+            '#e2e8f0'};
+        --pc-m-badge-color: {mobilePcConfig.badgeColor ||
+            desktopPcConfig.badgeColor ||
+            '#475569'};
+        --pc-m-card-bg: {mobilePcConfig.cardBg ||
+            desktopPcConfig.cardBg ||
+            '#ffffff'};
+        --pc-m-card-text: {mobilePcConfig.cardTextColor ||
+            desktopPcConfig.cardTextColor ||
+            '#1e293b'};
+        --pc-m-card-font-size: {mobilePcConfig.cardFontSize ||
+            desktopPcConfig.cardFontSize ||
+            '1rem'};
         --grid-cols-desktop: {desktopGridCols};
         --grid-cols-mobile: {mobileGridCols};
     "
@@ -132,16 +158,29 @@
         >
             {#if page > 1}
                 <a
-                    href="{getLocalizedUrl(baseUrl)}{baseUrl.includes('?') ? '&' : '?'}page={page - 1}"
-                    class="page-link">&lt; {$t("blog.common.prev", { default: "Prev" })}</a
+                    href="{getLocalizedUrl(baseUrl)}{baseUrl.includes('?')
+                        ? '&'
+                        : '?'}page={page - 1}"
+                    class="page-link"
                 >
+                    &lt; {$t("blog.common.prev", { default: "Prev" })}
+                </a>
             {/if}
-            <span class="page-current">{$t("blog.common.page", { default: "Page {page}" }).replace("{page}", page.toString())}</span>
+            <span class="page-current">
+                {$t("blog.common.page", { default: "Page {page}" }).replace(
+                    "{page}",
+                    page.toString(),
+                )}
+            </span>
             {#if clientHasNextPage}
                 <a
-                    href="{getLocalizedUrl(baseUrl)}{baseUrl.includes('?') ? '&' : '?'}page={page + 1}"
-                    class="page-link">{$t("blog.common.next", { default: "Next" })} &gt;</a
+                    href="{getLocalizedUrl(baseUrl)}{baseUrl.includes('?')
+                        ? '&'
+                        : '?'}page={page + 1}"
+                    class="page-link"
                 >
+                    {$t("blog.common.next", { default: "Next" })} &gt;
+                </a>
             {/if}
         </div>
     {/if}
@@ -176,7 +215,10 @@
         }
 
         .grid {
-            grid-template-columns: repeat(var(--grid-cols-mobile, 1), 1fr) !important;
+            grid-template-columns: repeat(
+                var(--grid-cols-mobile, 1),
+                1fr
+            ) !important;
             gap: 1.2rem !important;
         }
     }
