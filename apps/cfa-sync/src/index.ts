@@ -192,6 +192,13 @@ function canonicalDetails(details: Record<DetailName, DetailItem[]>): Record<Det
   return result;
 }
 
+class NonRetryableApiError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NonRetryableApiError';
+  }
+}
+
 /** 지수 백오프(1s→2s→4s) 재시도. 네트워크/GraphQL 일시 오류 대응 */
 async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
   let lastError: unknown;
@@ -200,6 +207,9 @@ async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
       return await fn();
     } catch (e) {
       lastError = e;
+      if (e instanceof NonRetryableApiError) {
+        throw e;
+      }
       if (attempt < maxAttempts - 1) {
         await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       }
@@ -235,19 +245,55 @@ async function fetchMultiDaySnapshots(
     variables[`to_${i}`] = range.to;
   }
 
-  const response = await withRetry(() =>
-    fetch('https://api.cloudflare.com/client/v4/graphql', {
+  const data = await withRetry(async () => {
+    const response = await fetch('https://api.cloudflare.com/client/v4/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.CF_API_TOKEN}` },
-      body: JSON.stringify({ query, variables })
-    })
-  );
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(15_000)
+    });
 
-  if (!response.ok) throw new Error(`CFA multi-day request failed: ${response.status} ${await response.text()}`);
-  const payload = await response.json() as any;
-  if (payload.errors?.length) throw new Error(payload.errors.map((item: any) => item.message).join(', '));
-  const data = payload.data?.viewer?.accounts?.[0];
-  if (!data) throw new Error('CFA returned no account data');
+    const rawText = await response.text();
+    if (!response.ok) {
+      const preview = rawText.slice(0, 300);
+      const msg = `CFA request failed: HTTP ${response.status} ${preview}`;
+      // 400/401/403 등 클라이언트·인증 오류는 즉시 실패, 429/5xx는 재시도
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        throw new NonRetryableApiError(msg);
+      }
+      throw new Error(msg);
+    }
+
+    let payload: any;
+    try {
+      payload = JSON.parse(rawText);
+    } catch {
+      throw new Error(`CFA returned invalid JSON: ${rawText.slice(0, 200)}`);
+    }
+
+    if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+      throw new Error(`CFA GraphQL errors: ${payload.errors.map((item: any) => item?.message || String(item)).join(', ')}`);
+    }
+
+    const accountData = payload?.data?.viewer?.accounts?.[0];
+    if (!accountData || typeof accountData !== 'object') {
+      throw new Error('CFA returned no account data');
+    }
+
+    // 요청한 모든 날짜·차원 alias가 실제 배열로 반환되었는지 프로토콜 구조 검증 (null/undefined 누락 차단)
+    for (let i = 0; i < dates.length; i++) {
+      if (!Array.isArray(accountData[`day_${i}_traffic`])) {
+        throw new Error(`CFA response missing array field: day_${i}_traffic`);
+      }
+      for (const name of DETAIL_NAMES) {
+        if (!Array.isArray(accountData[`day_${i}_${name}`])) {
+          throw new Error(`CFA response missing array field: day_${i}_${name}`);
+        }
+      }
+    }
+
+    return accountData;
+  });
 
   const dimensionKey: Record<DetailName, string> = {
     pages: 'requestPath', referrers: 'refererHost', countries: 'countryName',
@@ -268,7 +314,7 @@ async function fetchMultiDaySnapshots(
       isExact: true
     };
 
-    const trafficRows = data[`day_${i}_traffic`] || [];
+    const trafficRows = data[`day_${i}_traffic`];
     for (const row of trafficRows) {
       snapshot.pageViews += asCount(row.count);
       snapshot.visitors += asCount(row.sum?.visits);
@@ -278,7 +324,7 @@ async function fetchMultiDaySnapshots(
     }
 
     for (const name of DETAIL_NAMES) {
-      const rows = data[`day_${i}_${name}`] || [];
+      const rows = data[`day_${i}_${name}`];
       if (rows.length >= DETAIL_LIMIT) {
         throw new Error(`CFA ${name} result reached ${DETAIL_LIMIT} row limit on ${dateStr}; refusing incomplete snapshot`);
       }
@@ -294,15 +340,6 @@ async function fetchMultiDaySnapshots(
         });
         snapshot.sampleInterval = Math.max(snapshot.sampleInterval, interval);
         snapshot.isExact &&= interval === 1;
-      }
-    }
-
-    // ── CFA 응답 완전/부분 붕괴 방어 가드 ──────────────────────────────────
-    if (snapshot.pageViews > 0) {
-      const missingPages = snapshot.details.pages.length === 0;
-      if (missingPages) {
-        console.warn(`[CFA] Partial/corrupted snapshot for ${dateStr}: pages dimension empty while pageViews=${snapshot.pageViews}; skipping`);
-        continue;
       }
     }
 
@@ -322,44 +359,23 @@ async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> 
   ]);
   const isTimezoneChanged = Boolean(lastTzRow && lastTzRow.value !== timeZone);
   const isScopeChanged = Boolean(lastScopeRow && lastScopeRow.value !== hostScope.scopeKey);
-  const bypassStaleGuard = isTimezoneChanged || isScopeChanged;
-  const bootstrap = !state || bypassStaleGuard;
+  const bootstrap = !state || isTimezoneChanged || isScopeChanged;
   // 최초 설치/시간대·호스트 범위 변경 시에만 7일치, 평소에는 매 실행마다 최근 3일치(오늘+어제+그제) 동기화
   const dates = getSiteDatesEndingToday(timeZone, bootstrap ? 7 : 3);
-  const todayStr = dates[dates.length - 1];
   const snapshots = await fetchMultiDaySnapshots(env, dates, timeZone, hostScope.host);
   const existingHashes = new Map<string, string>();
-  const existingViews = new Map<string, number>();
-  const existingExact = new Map<string, boolean>();
   const placeholders = dates.map(() => '?').join(', ');
   const existingRows = await env.BLOG_DB.prepare(
-    `SELECT date, page_views, data_hash, is_exact FROM cf_daily_snapshots WHERE date IN (${placeholders})`
-  ).bind(...dates).all<{ date: string; page_views: number; data_hash: string; is_exact: number }>();
+    `SELECT date, data_hash FROM cf_daily_snapshots WHERE date IN (${placeholders})`
+  ).bind(...dates).all<{ date: string; data_hash: string }>();
   for (const row of existingRows.results || []) {
     existingHashes.set(row.date, row.data_hash);
-    existingViews.set(row.date, Number(row.page_views) || 0);
-    existingExact.set(row.date, Number(row.is_exact) === 1);
   }
 
   const now = new Date().toISOString();
   const statements: D1PreparedStatement[] = [];
   let written = 0;
   for (const snapshot of snapshots) {
-    // API 빈 응답([])으로 인해 기존 정상 기록(page_views > 0)이 0으로 초기화되는 현상 차단
-    const prevViews = existingViews.get(snapshot.date) || 0;
-    if (!bypassStaleGuard && prevViews > 0 && snapshot.pageViews === 0) {
-      console.warn(`[CFA] Empty response skipped for ${snapshot.date}: refusing to overwrite existing pageViews=${prevViews} with 0`);
-      continue;
-    }
-
-    // 이미 확정된 과거 날짜(date < today)에 정확(is_exact=1) 스냅샷이 있으면 샘플링 데이터로 덮어쓰지 않음
-    // 단, 오늘(today)은 실시간 갱신이 우선이므로 샘플링 여부와 관계없이 최신 수치 반영
-    const prevIsExact = existingExact.get(snapshot.date) === true;
-    if (!bypassStaleGuard && snapshot.date !== todayStr && prevIsExact && prevViews > 0 && !snapshot.isExact) {
-      console.warn(`[CFA] Sampled response skipped for finalized past date ${snapshot.date}: keeping exact pageViews=${prevViews}`);
-      continue;
-    }
-
     const detailsJson = JSON.stringify(canonicalDetails(snapshot.details));
     const hash = await sha256(`${snapshot.pageViews}|${snapshot.visitors}|${snapshot.sampleInterval}|${snapshot.isExact ? 1 : 0}|${detailsJson}`);
     if (existingHashes.get(snapshot.date) === hash) continue;

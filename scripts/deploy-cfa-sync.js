@@ -325,7 +325,7 @@ export async function deployCfaSyncAccount(key, acc, options = {}) {
         main: 'src/index.ts',
         compatibility_date: '2026-09-03',
         workers_dev: false,
-        triggers: { crons: ['0 */1 * * *'] },
+        triggers: { crons: ['7 */1 * * *'] },
         d1_databases: [{ binding: 'BLOG_DB', database_name: blogDb.name, database_id: blogDb.id }]
     };
 
@@ -395,7 +395,7 @@ export async function deployCfaSyncAccount(key, acc, options = {}) {
 
             console.log(`\n✨ [${acc.name || key}] CFA Sync Worker 배포 완료! 🎉`);
             console.log(`   Worker 이름: ${workerName}`);
-            console.log(`   실행 주기: 매시간 정각 (cron: 0 */1 * * *)`);
+            console.log(`   실행 주기: 매시간 7분 (cron: 7 */1 * * *)`);
             console.log(`   외부 도메인: 비활성화 (workers_dev: false, 외부 차단)`);
 
         // 4. [핵심] 초회 7일치 CFA 데이터 D1 직접 적재
