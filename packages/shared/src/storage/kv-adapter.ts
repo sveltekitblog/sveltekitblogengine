@@ -42,10 +42,10 @@ export class KVStorageAdapter implements StorageAdapter {
      * Each list call triggers a Cloudflare Workers API invocation
      * which consumes the free tier quota rapidly.
      * Upload and delete operations are still fully functional.
-     * EXCEPTION: During media backup process (action === 'backup'), it allows scanning keys.
+     * EXCEPTION: During media backup ('backup') or explicit orphan media scan ('orphan-scan'), it allows scanning keys.
      */
     async list(_prefix: string, _cursor?: string, options?: { action?: string | null }): Promise<ListResult> {
-        if (options?.action === 'backup') {
+        if (options?.action === 'backup' || options?.action === 'orphan-scan') {
             const listOpts: { prefix?: string; cursor?: string } = {};
             if (_prefix) listOpts.prefix = _prefix;
             if (_cursor) listOpts.cursor = _cursor;

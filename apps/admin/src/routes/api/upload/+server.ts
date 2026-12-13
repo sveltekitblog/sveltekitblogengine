@@ -76,7 +76,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         // Adapter decides the public URL format (R2/KV → proxy, ImageKit → CDN)
         const publicUrl = adapter.getPublicUrl(key, siteUrl);
 
-        return json({ url: publicUrl });
+        return json({ url: publicUrl, key });
 
     } catch (e: any) {
         console.error('[Upload] Error:', e);

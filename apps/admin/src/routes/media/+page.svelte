@@ -45,7 +45,31 @@
     let { data } = $props<{ data: PageData }>();
 
     // Tab state
-    let activeTab = $state<"r2" | "linked" | "danger" | "settings">("r2");
+    let activeTab = $state<"r2" | "linked" | "orphans" | "danger" | "settings">("r2");
+
+    // ── Orphan Media Scan / Cleanup State ─────────────────────────
+    interface OrphanMediaItem {
+        key: string;
+        slug: string;
+        variant: string;
+        size: number;
+        uploaded: string;
+        url: string;
+        previewUrl: string;
+    }
+    let orphanScanning = $state(false);
+    let orphanDeleting = $state(false);
+    let orphanScannedOnce = $state(false);
+    let orphanError = $state("");
+    let orphanItems = $state<OrphanMediaItem[]>([]);
+    let orphanStats = $state<{
+        totalScanned: number;
+        referencedCount: number;
+        orphanCount: number;
+        storageType: string;
+        truncated: boolean;
+    } | null>(null);
+    let selectedOrphanKeys = $state<Set<string>>(new Set());
 
     // ── Storage Settings ──────────────────────────────────────────
     let storageSettings = $state<Record<string, string>>({});
@@ -351,6 +375,93 @@
         }
     }
 
+    async function scanOrphanMedia() {
+        orphanScanning = true;
+        orphanError = "";
+        try {
+            const res = await fetch("/api/media/orphans");
+            const json = await res.json();
+            if (!res.ok) {
+                throw new Error(json.details || json.error || "Scan failed");
+            }
+            orphanItems = Array.isArray(json.orphans) ? json.orphans : [];
+            orphanStats = {
+                totalScanned: Number(json.totalScanned) || 0,
+                referencedCount: Number(json.referencedCount) || 0,
+                orphanCount: Number(json.orphanCount) || 0,
+                storageType: String(json.storageType || "kv"),
+                truncated: Boolean(json.truncated),
+            };
+            selectedOrphanKeys = new Set(orphanItems.map((item) => item.key));
+            orphanScannedOnce = true;
+        } catch (e: any) {
+            orphanError = (t('admin.media.orphans.scan_fail', { default: '고아 파일 스캔 실패: ' }) || '') + e.message;
+        } finally {
+            orphanScanning = false;
+        }
+    }
+
+    function toggleOrphanSelect(key: string) {
+        const next = new Set(selectedOrphanKeys);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        selectedOrphanKeys = next;
+    }
+
+    function toggleSelectAllOrphans() {
+        if (orphanItems.length === 0) return;
+        if (selectedOrphanKeys.size === orphanItems.length) {
+            selectedOrphanKeys = new Set();
+        } else {
+            selectedOrphanKeys = new Set(orphanItems.map((item) => item.key));
+        }
+    }
+
+    async function deleteSelectedOrphans() {
+        if (selectedOrphanKeys.size === 0 || orphanDeleting) return;
+        const msg = t('admin.media.orphans.confirm_delete', {
+            count: String(selectedOrphanKeys.size),
+            default: `선택한 ${selectedOrphanKeys.size}개의 미사용(고아) 파일을 스토리지에서 영구 삭제하시겠습니까?\n(삭제 직전 DB 참조 여부를 한 번 더 재검증합니다.)`,
+        });
+        if (!confirm(msg)) return;
+
+        orphanDeleting = true;
+        try {
+            const keysToDelete = Array.from(selectedOrphanKeys);
+            const res = await fetch("/api/media/orphans", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ keys: keysToDelete }),
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                throw new Error(json.details || json.error || "Delete failed");
+            }
+            const deletedCount = Number(json.deleted) || 0;
+            const skippedCount = Number(json.skippedReferenced) || 0;
+            alert(
+                t('admin.media.orphans.deleted_msg', {
+                    deleted: String(deletedCount),
+                    skipped: String(skippedCount),
+                    default: `고아 파일 ${deletedCount}개를 삭제했습니다. (DB 참조 확인 보호: ${skippedCount}개)`,
+                })
+            );
+            const deletedSet = new Set(keysToDelete);
+            orphanItems = orphanItems.filter((item) => !deletedSet.has(item.key));
+            selectedOrphanKeys = new Set();
+            if (orphanStats) {
+                orphanStats = {
+                    ...orphanStats,
+                    orphanCount: orphanItems.length,
+                };
+            }
+        } catch (e: any) {
+            alert(t('admin.media.msg.delete_fail') + e.message);
+        } finally {
+            orphanDeleting = false;
+        }
+    }
+
     // Format file size
     function formatSize(bytes: number): string {
         if (bytes < 1024) return bytes + " B";
@@ -439,6 +550,15 @@
             <Link size={18} /> {t('admin.media.tab.linked', { default: '링크된 미디어' })} ({data.linkedMedia.length})
         </button>
         <button
+            class:active={activeTab === "orphans"}
+            onclick={() => (activeTab = "orphans")}
+        >
+            <Trash2 size={18} /> {t('admin.media.tab.orphans', { default: '고아 미디어 정리' })}
+            {#if orphanScannedOnce && orphanItems.length > 0}
+                ({orphanItems.length})
+            {/if}
+        </button>
+        <button
             class:active={activeTab === "settings"}
             onclick={() => (activeTab = "settings")}
         >
@@ -507,6 +627,13 @@
                             <p>
                                 {t('admin.media.kv.banner_p2')}
                             </p>
+                            <button
+                                type="button"
+                                class="kv-orphan-shortcut-btn"
+                                onclick={() => (activeTab = "orphans")}
+                            >
+                                <Trash2 size={15} /> {t('admin.media.orphans.btn_go', { default: '고아 미디어 정리 탭으로 이동' })}
+                            </button>
                         </div>
                     </div>
                 {:else}
@@ -1053,6 +1180,146 @@
                             {/if}
                         </button>
                     </div>
+                {/if}
+            </div>
+        {:else if activeTab === "orphans"}
+            <!-- Orphan Media Cleanup -->
+            <div class="orphan-section">
+                <div class="orphan-header-card">
+                    <div class="orphan-header-text">
+                        <h2>{t('admin.media.orphans.title', { default: '고아 미디어 스캔 및 정리 (posts/)' })}</h2>
+                        <p>{t('admin.media.orphans.desc')}</p>
+                        <p class="orphan-kv-hint">{t('admin.media.orphans.kv_hint')}</p>
+                    </div>
+                    <div class="orphan-header-actions">
+                        <button
+                            type="button"
+                            class="sync-btn"
+                            onclick={scanOrphanMedia}
+                            disabled={orphanScanning || orphanDeleting}
+                        >
+                            {#if orphanScanning}
+                                <span class:spinning={true}><RefreshCw size={15} /></span>
+                                {t('admin.media.orphans.btn_scanning', { default: '스캔 중...' })}
+                            {:else}
+                                <RefreshCw size={15} />
+                                {t('admin.media.orphans.btn_scan', { default: '고아 파일 스캔' })}
+                            {/if}
+                        </button>
+                    </div>
+                </div>
+
+                {#if orphanError}
+                    <div class="orphan-error-banner">
+                        <AlertTriangle size={18} />
+                        <span>{orphanError}</span>
+                    </div>
+                {/if}
+
+                {#if orphanStats}
+                    <div class="orphan-stats-grid">
+                        <div class="orphan-stat-card">
+                            <span class="stat-label">{t('admin.media.orphans.stat_scanned', { default: '전체 스캔 파일 (posts/)' })}</span>
+                            <strong class="stat-value">{orphanStats.totalScanned}</strong>
+                        </div>
+                        <div class="orphan-stat-card">
+                            <span class="stat-label">{t('admin.media.orphans.stat_referenced', { default: 'DB 보호 참조 키' })}</span>
+                            <strong class="stat-value">{orphanStats.referencedCount}</strong>
+                        </div>
+                        <div class="orphan-stat-card highlight">
+                            <span class="stat-label">{t('admin.media.orphans.stat_orphans', { default: '발견된 고아 파일' })}</span>
+                            <strong class="stat-value">{orphanItems.length}</strong>
+                        </div>
+                    </div>
+
+                    {#if orphanStats.truncated}
+                        <div class="orphan-warn-banner">
+                            <AlertTriangle size={18} />
+                            <span>{t('admin.media.orphans.truncated_warn')}</span>
+                        </div>
+                    {/if}
+                {/if}
+
+                {#if !orphanScannedOnce}
+                    <div class="empty-state">
+                        <Trash2 size={44} />
+                        <p>{t('admin.media.orphans.empty_before_scan', { default: '상단의 [고아 파일 스캔] 버튼을 눌러 미참조 파일 여부를 확인하세요.' })}</p>
+                    </div>
+                {:else if orphanItems.length === 0}
+                    <div class="empty-state">
+                        <CheckCircle size={44} />
+                        <p>{t('admin.media.orphans.empty_clean', { default: '스캔 결과 미사용(고아) 파일이 발견되지 않았습니다.' })}</p>
+                    </div>
+                {:else}
+                    <div class="orphan-toolbar">
+                        <label class="orphan-select-all">
+                            <input
+                                type="checkbox"
+                                checked={orphanItems.length > 0 && selectedOrphanKeys.size === orphanItems.length}
+                                onchange={toggleSelectAllOrphans}
+                            />
+                            <span>{t('admin.media.orphans.select_all', { default: '전체 선택 / 해제' })} ({selectedOrphanKeys.size}/{orphanItems.length})</span>
+                        </label>
+                        <button
+                            type="button"
+                            class="btn-danger"
+                            disabled={selectedOrphanKeys.size === 0 || orphanDeleting}
+                            onclick={deleteSelectedOrphans}
+                        >
+                            <Trash2 size={16} />
+                            {#if orphanDeleting}
+                                {t('admin.media.orphans.btn_deleting', { default: '삭제 중...' })}
+                            {:else}
+                                {t('admin.media.orphans.btn_delete', { count: String(selectedOrphanKeys.size), default: `선택한 고아 파일 삭제 (${selectedOrphanKeys.size})` })}
+                            {/if}
+                        </button>
+                    </div>
+
+                    <table class="media-table">
+                        <thead>
+                            <tr>
+                                <th class="col-check"></th>
+                                <th>{t('admin.media.orphans.col_preview', { default: '미리보기' })}</th>
+                                <th>{t('admin.media.orphans.col_key', { default: '스토리지 키' })}</th>
+                                <th>{t('admin.media.orphans.col_variant', { default: '구분' })}</th>
+                                <th>{t('admin.media.orphans.col_size', { default: '크기' })}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {#each orphanItems as item}
+                                <tr>
+                                    <td class="col-check">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedOrphanKeys.has(item.key)}
+                                            onchange={() => toggleOrphanSelect(item.key)}
+                                        />
+                                    </td>
+                                    <td>
+                                        {#if isImageFile(item.key)}
+                                            <img
+                                                src={item.previewUrl}
+                                                alt={getFilename(item.key)}
+                                                class="orphan-thumb"
+                                                loading="lazy"
+                                            />
+                                        {:else}
+                                            <span class="badge internal">{getFileExtension(item.key)}</span>
+                                        {/if}
+                                    </td>
+                                    <td class="url-cell">
+                                        <a href={item.previewUrl} target="_blank" rel="noopener noreferrer">{item.key}</a>
+                                    </td>
+                                    <td>
+                                        <span class="badge">{item.variant}</span>
+                                    </td>
+                                    <td>
+                                        {item.size > 0 ? formatSize(item.size) : '-'}
+                                    </td>
+                                </tr>
+                            {/each}
+                        </tbody>
+                    </table>
                 {/if}
             </div>
         {:else if activeTab === "danger"}
@@ -2266,5 +2533,139 @@
     .btn-danger,
     .btn-purge {
         font-size: var(--adm-fs-sm);
+    }
+    .kv-orphan-shortcut-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+        padding: 0.45rem 0.85rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--adm-border-strong);
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        font-size: var(--adm-fs-sm);
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .kv-orphan-shortcut-btn:hover {
+        border-color: var(--adm-accent);
+        color: var(--adm-accent);
+    }
+    .orphan-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .orphan-header-card {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.25rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface-alt);
+    }
+    .orphan-header-text {
+        flex: 1 1 360px;
+    }
+    .orphan-header-text h2 {
+        margin: 0 0 0.4rem 0;
+        font-size: var(--adm-fs-h2);
+        color: var(--adm-text);
+    }
+    .orphan-header-text p {
+        margin: 0.25rem 0;
+        font-size: var(--adm-fs-body);
+        color: var(--adm-text-muted);
+        line-height: 1.5;
+    }
+    .orphan-kv-hint {
+        font-size: var(--adm-fs-xs) !important;
+        color: var(--adm-text-subtle) !important;
+    }
+    .orphan-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .orphan-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 0.75rem;
+    }
+    .orphan-stat-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.9rem 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface-alt);
+    }
+    .orphan-stat-card.highlight {
+        border-color: var(--adm-accent);
+        background: var(--adm-accent-soft);
+    }
+    .orphan-stat-card .stat-label {
+        font-size: var(--adm-fs-xs);
+        color: var(--adm-text-muted);
+    }
+    .orphan-stat-card .stat-value {
+        font-size: 1.35rem;
+        color: var(--adm-text);
+    }
+    .orphan-error-banner,
+    .orphan-warn-banner {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.85rem 1rem;
+        border-radius: 0.5rem;
+        font-size: var(--adm-fs-sm);
+    }
+    .orphan-error-banner {
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+    }
+    .orphan-warn-banner {
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        background: rgba(245, 158, 11, 0.1);
+        color: #d97706;
+    }
+    .orphan-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface-alt);
+    }
+    .orphan-select-all {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: var(--adm-fs-sm);
+        font-weight: 600;
+        color: var(--adm-text);
+        cursor: pointer;
+    }
+    .col-check {
+        width: 36px;
+        text-align: center;
+    }
+    .orphan-thumb {
+        width: 56px;
+        height: 32px;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface-alt);
     }
 </style>

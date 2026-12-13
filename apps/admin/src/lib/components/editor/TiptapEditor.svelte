@@ -55,6 +55,7 @@
         lang: string;
         saveOriginal?: boolean;
         placeholder?: string;
+        onUploadedKeys?: (keys: string[]) => void;
     }
 
     let {
@@ -64,6 +65,7 @@
         lang,
         saveOriginal = $bindable(false),
         placeholder = "",
+        onUploadedKeys,
     }: Props = $props();
 
     const textColors = [
@@ -990,6 +992,7 @@
         defaultTargetBlank={true}
         onClose={() => (showImageModal = false)}
         onInsert={handleImageInsert}
+        {onUploadedKeys}
     />
 
     <FileUploadModal
@@ -997,6 +1000,7 @@
         {slug}
         onClose={() => (showFileModal = false)}
         onInsert={handleFileInsert}
+        {onUploadedKeys}
     />
 
     <ImageEditModal

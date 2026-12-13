@@ -16,8 +16,9 @@
 -->
 
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { enhance } from "$app/forms";
+    import { beforeNavigate } from "$app/navigation";
     import { page } from "$app/stores";
     import PostMetadataForm from "$lib/components/editor/PostMetadataForm.svelte";
     import TiptapEditor from "$lib/components/editor/TiptapEditor.svelte";
@@ -202,6 +203,50 @@
     }
 
     let markdownEditorRef = $state<any>(null);
+    let sessionUploadedKeys = new Set<string>();
+    let isSubmitting = false;
+
+    function handleUploadedKeys(keys: string[]) {
+        for (const k of keys) {
+            if (k) sessionUploadedKeys.add(k);
+        }
+    }
+
+    function flushUnsavedUploadedKeys() {
+        if (isSubmitting || sessionUploadedKeys.size === 0) return;
+        const keys = Array.from(sessionUploadedKeys);
+        sessionUploadedKeys.clear();
+        const payload = JSON.stringify({ keys });
+        try {
+            if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                const sent = navigator.sendBeacon(
+                    "/api/media/cleanup-session",
+                    new Blob([payload], { type: "application/json" })
+                );
+                if (sent) return;
+            }
+            fetch("/api/media/cleanup-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload,
+                keepalive: true
+            }).catch(() => {});
+        } catch {
+            // ignore unload cleanup errors
+        }
+    }
+
+    beforeNavigate(() => {
+        flushUnsavedUploadedKeys();
+    });
+
+    onMount(() => {
+        const onPageHide = () => flushUnsavedUploadedKeys();
+        window.addEventListener("pagehide", onPageHide);
+        return () => {
+            window.removeEventListener("pagehide", onPageHide);
+        };
+    });
 
     function handleAccordionFocusOut() {
         setTimeout(() => {
@@ -285,9 +330,14 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
         }
 
         // Set the hidden field with the entire configured group data
+        isSubmitting = true;
         formData.set("groupData", groupDataJson);
 
         return async ({ result, update }) => {
+            if (result.type === 'redirect' || result.type === 'success') {
+                sessionUploadedKeys.clear();
+            }
+            isSubmitting = false;
             if (result.type === 'failure') {
                 const errData = result.data as any;
                 alert(`저장 실패: ${errData?.error || '알 수 없는 오류가 발생했습니다.'}`);
@@ -520,6 +570,7 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                     bind:excerpt={translationsData[activeLang].excerpt}
                     bind:tags={translationsData[activeLang].tags}
                     bind:thumbnailFit={translationsData[activeLang].thumbnailFit}
+                    onUploadedKeys={handleUploadedKeys}
                 />
             {:else}
                 <!-- Mode Toggle -->
@@ -557,6 +608,7 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
                             bind:slug={translationsData[activeLang].slug}
                             lang={activeLang}
                             bind:saveOriginal={saveOriginal}
+                            onUploadedKeys={handleUploadedKeys}
                         />
                     </div>
                 {/if}

@@ -23,12 +23,14 @@
         isOpen = $bindable(false),
         slug,
         onClose,
-        onInsert
+        onInsert,
+        onUploadedKeys
     } = $props<{
         isOpen?: boolean;
         slug: string;
         onClose: () => void;
         onInsert: (fileData: { url: string; name: string; size: number }) => void;
+        onUploadedKeys?: (keys: string[]) => void;
     }>();
 
     let selectedFile = $state<File | null>(null);
@@ -155,6 +157,9 @@
             }
 
             const data = await res.json();
+            if (data?.key) {
+                onUploadedKeys?.([data.key]);
+            }
 
             // Insert to Editor
             onInsert({

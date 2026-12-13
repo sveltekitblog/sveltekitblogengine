@@ -29,6 +29,7 @@
         defaultTargetBlank = false,
         onClose,
         onInsert,
+        onUploadedKeys,
     } = $props<{
         isOpen?: boolean;
         category: string;
@@ -47,6 +48,7 @@
             alignment: string,
             linkConfig?: { url: string; targetBlank: boolean } | null,
         ) => void;
+        onUploadedKeys?: (keys: string[]) => void;
     }>();
 
     let selectedFiles: File[] = $state([]);
@@ -122,6 +124,7 @@
         }
 
         isProcessing = true;
+        const uploadedKeys: string[] = [];
 
         try {
             const safeCategory = category ? category.trim() : "uncategorized";
@@ -155,6 +158,7 @@
                         throw new Error(err.message || "Original upload failed");
                     }
                     const uploadResult = await res.json();
+                    if (uploadResult?.key) uploadedKeys.push(uploadResult.key);
 
                     insertData.push({
                         url: uploadResult.url,
@@ -202,6 +206,9 @@
                 }
 
                 const results = await Promise.all(uploads);
+                for (const resItem of results) {
+                    if (resItem?.key) uploadedKeys.push(resItem.key);
+                }
                 const desktopResult = results[0];
                 const originalResult =
                     saveOriginal && results[3] ? results[3] : null;
@@ -231,6 +238,9 @@
                     e.message,
             );
         } finally {
+            if (uploadedKeys.length > 0) {
+                onUploadedKeys?.(uploadedKeys);
+            }
             isProcessing = false;
         }
     }

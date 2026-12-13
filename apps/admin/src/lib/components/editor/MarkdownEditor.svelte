@@ -52,6 +52,7 @@
         placeholder?: string;
         lang?: string;
         onChange?: (text: string) => void;
+        onUploadedKeys?: (keys: string[]) => void;
     }
 
     let {
@@ -66,7 +67,8 @@
         thumbnailFit = $bindable("cover"),
         placeholder = "",
         lang = "",
-        onChange
+        onChange,
+        onUploadedKeys
     }: Props = $props();
 
     // Editor View Modes
@@ -466,6 +468,7 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
     defaultTargetBlank={false}
     onClose={() => (showImageModal = false)}
     onInsert={handleImageInsert}
+    {onUploadedKeys}
 />
 
 <FileUploadModal
@@ -473,6 +476,7 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
     slug={slug || 'new-post'}
     onClose={() => (showFileModal = false)}
     onInsert={handleFileInsert}
+    {onUploadedKeys}
 />
 
 <style>
