@@ -78,6 +78,7 @@
     import BackgroundControl from "$lib/components/design-editor/BackgroundControl.svelte";
     import ShadowControl from "$lib/components/design-editor/ShadowControl.svelte";
     import DesignPreview from "$lib/components/design-editor/DesignPreview.svelte";
+    import DesignPlatformShareModal from "$lib/components/design-editor/DesignPlatformShareModal.svelte";
     import AccordionItem from "$lib/components/ui/AccordionItem.svelte";
     import { t } from "$lib/i18n.svelte";
 
@@ -1081,6 +1082,91 @@
         } catch (e: any) {
             alert(t("admin.theme.slot_backup_fail", { default: "디자인 백업 실패: " }) + e.message);
         }
+    }
+
+    // --- 디자인 플랫폼 (designs.sveltekitblog.com) 공유 모달 상태 및 헬퍼 ---
+    let shareModalOpen = $state(false);
+    let shareModalMode = $state<"design" | "js">("design");
+    let shareTargetSlotId = $state<string>("1");
+    let shareSingleJsTarget = $state<{
+        area: "body" | "header" | "footer";
+        code: string;
+        config: Record<string, any>;
+        previewBgColor: string;
+    } | null>(null);
+
+    function buildRawDesignPresetForSlot(slotId: string) {
+        const snapshot = (slotId === currentSlotId)
+            ? getSnapshotOfCurrentSlot()
+            : (slots[slotId] || createDefaultSlotSnapshot(slotId));
+        return {
+            version: "3.0",
+            backupType: "design_preset",
+            timestamp: new Date().toISOString(),
+            presetName: getSlotDisplayName(slotId),
+            design: {
+                theme: snapshot.theme,
+                header: snapshot.header,
+                footer: snapshot.footer,
+                site_title: snapshot.site_title,
+                widget_shadow_global: snapshot.widget_shadow_global,
+                layout: snapshot.layout,
+                widgets: snapshot.widgets
+            }
+        };
+    }
+
+    function extractAvailableJsAreasForSlot(slotId: string) {
+        const snapshot = (slotId === currentSlotId)
+            ? getSnapshotOfCurrentSlot()
+            : (slots[slotId] || createDefaultSlotSnapshot(slotId));
+        const candidates: Array<{ area: "body" | "header" | "footer"; bg: any }> = [
+            { area: "body", bg: snapshot.theme?.bodyBackground },
+            { area: "header", bg: snapshot.header?.headerBackground },
+            { area: "footer", bg: snapshot.footer?.footerBackground },
+        ];
+        return candidates
+            .filter(({ bg }) => bg && bg.type === "js" && typeof bg.jsCode === "string" && bg.jsCode.trim().length > 0)
+            .map(({ area, bg }) => ({
+                area,
+                code: String(bg.jsCode || ""),
+                config: (bg.jsConfig && typeof bg.jsConfig === "object") ? bg.jsConfig : {},
+                previewBgColor: String(bg.fallbackColor || bg.overlayColor || "#0f172a").trim() || "#0f172a",
+            }));
+    }
+
+    function openDesignShareModal(slotId: string) {
+        shareTargetSlotId = slotId;
+        shareModalMode = "design";
+        shareSingleJsTarget = null;
+        shareModalOpen = true;
+    }
+
+    function openCurrentJsShareModal() {
+        const area: "body" | "header" | "footer" =
+            jsEditArea === "header" ? "header" : jsEditArea === "footer" ? "footer" : "body";
+        const bg: any =
+            area === "header"
+                ? headerConfig.headerBackground
+                : area === "footer"
+                  ? footerConfig.footerBackground
+                  : themeConfig.bodyBackground;
+
+        const useMobileOverride = previewMode === "mobile" && bg?.mobile && !bg.mobile.inheritJs;
+        const code = String(useMobileOverride ? (bg.mobile.jsCode || "") : (bg?.jsCode || ""));
+        const config = useMobileOverride
+            ? (bg.mobile.jsConfig || {})
+            : (bg?.jsConfig || {});
+        const previewBgColor = String(
+            (useMobileOverride ? bg.mobile.fallbackColor || bg.mobile.overlayColor : "") ||
+                bg?.fallbackColor ||
+                bg?.overlayColor ||
+                "#0f172a"
+        ).trim() || "#0f172a";
+
+        shareModalMode = "js";
+        shareSingleJsTarget = { area, code, config, previewBgColor };
+        shareModalOpen = true;
     }
 
     function convertLegacyBackupToPreset(raw: any): any {
@@ -7894,6 +7980,15 @@ header.blog-header.scrolled .header-inner {
                                             <Download size={16} class="flex-shrink-0" />
                                             <span>{slotExportForSharing ? t("admin.theme.slot_export_share_btn", { default: "공유용 디자인 프리셋 다운로드" }) : t("admin.theme.slot_export_btn", { default: "슬롯 백업 다운로드" })}</span>
                                         </button>
+                                        <button
+                                            type="button"
+                                            class="btn-primary w-full flex items-center justify-center gap-2 text-center"
+                                            style="width: 100% !important; max-width: 100%; min-height: 38px; height: auto; padding: 0.5rem 0.75rem; background-color: #0ea5e9; white-space: normal; word-break: break-word; font-size: 0.85rem;"
+                                            onclick={() => openDesignShareModal(slotBackupTargetId)}
+                                        >
+                                            <Globe size={16} class="flex-shrink-0" />
+                                            <span>{t("admin.theme.share_to_platform_btn", { default: "🌐 디자인 플랫폼에 공유" })}</span>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -8525,6 +8620,18 @@ header.blog-header.scrolled .header-inner {
                                     {/if}
                                 </div>
 
+                                <div class="mt-2 flex justify-end">
+                                    <button
+                                        type="button"
+                                        class="btn-primary flex items-center gap-1.5"
+                                        style="background-color: #6366f1; padding: 0.45rem 0.9rem; font-size: 0.8rem;"
+                                        onclick={openCurrentJsShareModal}
+                                    >
+                                        <Sparkles size={14} class="flex-shrink-0" />
+                                        <span>{t("admin.theme.share_js_to_platform_btn", { default: "✨ 커스텀 JS 공유" })}</span>
+                                    </button>
+                                </div>
+
                                 <div
                                     class="info-box p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-700 mt-2"
                                 >
@@ -8866,6 +8973,17 @@ header.blog-header.scrolled .header-inner {
                 </div>
             </div>
         {/if}
+
+        <DesignPlatformShareModal
+            open={shareModalOpen}
+            mode={shareModalMode}
+            onClose={() => { shareModalOpen = false; }}
+            slotName={getSlotDisplayName(shareTargetSlotId)}
+            rawDesignPreset={shareModalOpen && shareModalMode === "design" ? buildRawDesignPresetForSlot(shareTargetSlotId) : null}
+            availableJsAreas={shareModalOpen && shareModalMode === "design" ? extractAvailableJsAreasForSlot(shareTargetSlotId) : []}
+            singleJsTarget={shareSingleJsTarget}
+            defaultLang={languages.find((l: any) => l.is_default)?.code || "ko"}
+        />
     </main>
 </div>
 

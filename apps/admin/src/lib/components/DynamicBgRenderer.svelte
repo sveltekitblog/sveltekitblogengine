@@ -68,7 +68,7 @@
   const safe = $derived(validation.safe);
   const finalCode = $derived.by(() => {
     if (!debouncedCode) return '';
-    return String(debouncedCode).replace(/<\/script>/g, '<' + '\\/script>');
+    return String(debouncedCode).replace(/<\/script>/gi, '<' + '\\/script>');
   });
 
   // 3. Stable Blob URL management
@@ -92,7 +92,7 @@
       '<!DOCTYPE html>',
       '<html>',
       '<head>',
-      '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src \'self\' data:; font-src \'self\';">',
+      '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; worker-src \'none\'; style-src \'unsafe-inline\'; img-src \'self\' data:; font-src \'self\';">',
       '  ' + styleStart,
       '    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }',
       '    canvas { display: block; width: 100%; height: 100%; position: fixed; inset: 0; }',

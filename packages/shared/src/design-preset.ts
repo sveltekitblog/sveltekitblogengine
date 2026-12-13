@@ -220,3 +220,67 @@ export function sanitizeDesignPresetForSharing(rawPreset: any) {
 
     return preset;
 }
+
+export const DESIGN_SHARE_CATEGORIES = [
+    'minimal',
+    'magazine',
+    'dark',
+    'portfolio',
+    'tech',
+    'creative',
+] as const;
+
+export type DesignShareCategory = (typeof DESIGN_SHARE_CATEGORIES)[number];
+
+// 주의: 소문자 `function` 선언은 허용하고 대문자 `Function` 생성자만 차단하기 위해 `/i` 플래그를 절대 붙이지 않는다.
+export const FORBIDDEN_JS_RE =
+    /\b(fetch|XMLHttpRequest|WebSocket|EventSource|Worker|SharedWorker|ServiceWorker|navigator|location|history|cookie|localStorage|sessionStorage|indexedDB|caches|eval|Function|setTimeout|setInterval|importScripts|__proto__|setPrototypeOf|opener|postMessage|createElement|appendChild|replaceChild|insertBefore|innerHTML|outerHTML|insertAdjacentHTML|srcdoc|atob|btoa|fromCharCode|fromCodePoint|Reflect|Proxy)\b|\bdocument\s*\.\s*(write|writeln)\b|\b(window|self|globalThis)\s*\.\s*(top|parent|frames)\b|\b(top|parent)\s*\.\s*(location|document|postMessage)\b|\b(Object|Function|Array|String|Number|Window|Document)\s*\.\s*prototype\b|\.\s*constructor\b|\[\s*['"`]constructor['"`]\s*\]|\.\s*(src|href|srcdoc)\s*=|\bimport\s*\(|\b(window|document|globalThis|self)\s*\[|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\}/;
+
+export function validateCustomJsForSharing(rawCode: string): {
+    valid: boolean;
+    message?: string;
+    forbiddenKeyword?: string;
+} {
+    const trimmed = (rawCode || '').trim();
+    if (trimmed.length < 30) {
+        return { valid: false, message: '커스텀 JS 코드는 최소 30자 이상이어야 합니다.' };
+    }
+    const bytes = new TextEncoder().encode(trimmed).length;
+    if (bytes > 16384) {
+        return {
+            valid: false,
+            message: `커스텀 JS 코드가 최대 허용 크기(16KB)를 초과했습니다. (현재 ${(bytes / 1024).toFixed(1)}KB)`,
+        };
+    }
+    if (/<\/?script\b/i.test(trimmed)) {
+        return { valid: false, message: '<script> 태그 없이 순수 JavaScript 코드만 입력해 주세요.' };
+    }
+    const forbidden = trimmed.match(FORBIDDEN_JS_RE);
+    if (forbidden) {
+        return {
+            valid: false,
+            forbiddenKeyword: forbidden[0],
+            message: `보안 정책상 허용되지 않는 JS 구문(${forbidden[0]})이 포함되어 공유할 수 없습니다.`,
+        };
+    }
+    if (!/getContext\s*\(\s*['"]2d['"]\s*\)/i.test(trimmed)) {
+        return { valid: false, message: "Canvas 2D 컨텍스트 호출(getContext('2d'))이 포함되어야 합니다." };
+    }
+    return { valid: true };
+}
+
+export function normalizeShareTags(raw: string | string[]): string[] {
+    const parts = Array.isArray(raw) ? raw : String(raw || '').split(',');
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const part of parts) {
+        const cleaned = String(part || '').trim().replace(/^#+/, '').trim();
+        if (!cleaned || cleaned.length > 30) continue;
+        const key = cleaned.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push(cleaned);
+        if (result.length >= 8) break;
+    }
+    return result;
+}

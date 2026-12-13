@@ -785,6 +785,18 @@
                     <h2>{t('admin.settings.hub_title', { default: '스벨트킷블로그 허브(Hub) 연동 설정' })}</h2>
                 </div>
                 <div class="card-body">
+                    <div class="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-xl text-xs leading-relaxed text-blue-900">
+                        <p class="font-bold text-sm text-blue-950 mb-1.5">
+                            💡 {t('admin.settings.unified_api_key_notice_title', { default: '통합 API Key 연동 안내' })}
+                        </p>
+                        <p class="mb-1">
+                            1. <a href="https://hub.sveltekitblog.com" target="_blank" rel="noopener noreferrer" class="font-semibold underline text-blue-700">Blog Hub (hub.sveltekitblog.com)</a>{t('admin.settings.unified_api_key_notice_1', { default: '에서 발급받은 통합 API Key 1개로 포스트 허브 송출과 디자인·커스텀 JS 공유(designs.sveltekitblog.com)를 별도 로그인 없이 모두 이용할 수 있습니다.' })}
+                        </p>
+                        <p class="m-0 text-blue-800">
+                            2. {t('admin.settings.unified_api_key_notice_2', { default: '일일 공유 한도를 높이거나 디자인 플랫폼 웹에서 직접 관리·댓글을 작성하려면 ' })}
+                            <a href="https://designs.sveltekitblog.com" target="_blank" rel="noopener noreferrer" class="font-semibold underline text-blue-700">designs.sveltekitblog.com</a>{t('admin.settings.unified_api_key_notice_2_suffix', { default: '에 소셜 로그인 후 API Key를 계정에 연동해 주세요. (선택 사항)' })}
+                        </p>
+                    </div>
                     <div class="form-group mb-4">
                         <label for="board_hub_url" class="block text-sm font-bold text-slate-700 mb-2">
                             {t('admin.settings.hub_url_label', { default: '허브 플랫폼 URL' })}
