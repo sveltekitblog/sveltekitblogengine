@@ -18,6 +18,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { purgeEverything, syncNextScheduledAt } from '@blog/shared';
+import { invalidateAllAdminCache } from '$lib/server/adminCache';
 
 const SITE_INFO_KEYS = ['site_title', 'description', 'siteUrl', 'authorName', 'admin_user_id', 'design_slots', 'next_scheduled_at'];
 
@@ -240,6 +241,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // 복원 완료 후 예약 공개 기준 시각 재동기화 (design/content/full 전 타입 정합성 보장)
         await syncNextScheduledAt(BLOG_DB);
+        invalidateAllAdminCache();
 
         // 복원 완료 시 Cloudflare 캐시 전체 퍼지 비동기 기동 (s-maxage=86400 장기 캐시 무력화)
         if (platform?.env?.CLOUDFLARE_ZONE_ID && platform?.env?.CLOUDFLARE_API_TOKEN) {

@@ -18,6 +18,7 @@
 import type { PageServerLoad, Actions } from './$types';
 import { error, fail } from '@sveltejs/kit';
 import { hashDashboardPassword } from '$lib/server/dashboardPassword';
+import { invalidateAdminCache } from '$lib/server/adminCache';
 
 export const load: PageServerLoad = async ({ locals }) => {
     const db = locals.blogDb;
@@ -175,6 +176,7 @@ export const actions: Actions = {
             if (statements.length > 0) {
                 await db.batch(statements);
             }
+            invalidateAdminCache('admin:layout_meta');
 
             return { success: true };
         } catch (err: any) {

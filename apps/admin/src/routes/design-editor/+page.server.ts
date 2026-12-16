@@ -23,7 +23,30 @@ export const load: PageServerLoad = async ({ locals }) => {
     if (!db) throw error(500, 'Database not found');
 
     try {
-        const { results: settings } = await db.prepare('SELECT * FROM blog_settings').all();
+        const [
+            { results: settings },
+            { results: layouts },
+            { results: widgets },
+            { results: languages },
+            { results: categories }
+        ] = await Promise.all([
+            db.prepare('SELECT * FROM blog_settings').all(),
+            db.prepare('SELECT * FROM layouts').all(),
+            db.prepare('SELECT * FROM widgets').all(),
+            db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all(),
+            db.prepare(`
+                SELECT c.slug, c.name, c.lang, COALESCE(c.post_count, 0) as postCount
+                FROM categories c
+            `).all().catch(async () => {
+                return await db.prepare(`
+                    SELECT c.slug, c.name, c.lang, COUNT(p.id) as postCount
+                    FROM categories c
+                    LEFT JOIN posts p ON c.slug = p.category_slug AND c.lang = p.lang AND p.status = 'published' AND p.type = 'post'
+                    GROUP BY c.slug, c.lang
+                `).all();
+            })
+        ]);
+
         const settingsMap = settings.reduce((acc: any, curr: any) => {
             try {
                 acc[curr.key] = JSON.parse(curr.value);
@@ -32,21 +55,6 @@ export const load: PageServerLoad = async ({ locals }) => {
             }
             return acc;
         }, {});
-
-        const { results: layouts } = await db.prepare('SELECT * FROM layouts').all();
-        const { results: widgets } = await db.prepare('SELECT * FROM widgets').all();
-        const { results: languages } = await db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all();
-        const { results: categories } = await db.prepare(`
-            SELECT c.slug, c.name, c.lang, COALESCE(c.post_count, 0) as postCount
-            FROM categories c
-        `).all().catch(async () => {
-            return await db.prepare(`
-                SELECT c.slug, c.name, c.lang, COUNT(p.id) as postCount
-                FROM categories c
-                LEFT JOIN posts p ON c.slug = p.category_slug AND c.lang = p.lang AND p.status = 'published' AND p.type = 'post'
-                GROUP BY c.slug, c.lang
-            `).all();
-        });
 
         // Active layout and its widgets
         const activeLayout = layouts.find((l: any) => l.is_active === 1) || layouts[0] || null;

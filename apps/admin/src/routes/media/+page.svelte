@@ -47,6 +47,39 @@
     // Tab state
     let activeTab = $state<"r2" | "linked" | "orphans" | "danger" | "settings">("r2");
 
+    // ── Linked Media (Lazy Load) State ────────────────────────────
+    type LinkedMediaItem = {
+        postId: string;
+        postTitle: string;
+        postSlug: string;
+        type: 'image' | 'video' | 'iframe' | 'file';
+        url: string;
+        isInternal: boolean;
+    };
+    let linkedMedia = $state<LinkedMediaItem[]>([]);
+    let linkedMediaLoading = $state(false);
+    let linkedMediaLoaded = $state(false);
+    let linkedMediaError = $state("");
+
+    async function loadLinkedMedia(force = false) {
+        if (linkedMediaLoading || (linkedMediaLoaded && !force)) return;
+        linkedMediaLoading = true;
+        linkedMediaError = "";
+        try {
+            const res = await fetch("/api/media/linked");
+            const json = await res.json();
+            if (!res.ok) {
+                throw new Error(json.error || "Failed to load linked media");
+            }
+            linkedMedia = Array.isArray(json.linkedMedia) ? json.linkedMedia : [];
+            linkedMediaLoaded = true;
+        } catch (e: any) {
+            linkedMediaError = e?.message || t('admin.media.linked.load_fail', { default: '링크된 미디어를 불러오지 못했습니다.' });
+        } finally {
+            linkedMediaLoading = false;
+        }
+    }
+
     // ── Orphan Media Scan / Cleanup State ─────────────────────────
     interface OrphanMediaItem {
         key: string;
@@ -559,9 +592,15 @@
         </button>
         <button
             class:active={activeTab === "linked"}
-            onclick={() => (activeTab = "linked")}
+            onclick={() => {
+                activeTab = "linked";
+                loadLinkedMedia();
+            }}
         >
-            <Link size={18} /> {t('admin.media.tab.linked', { default: '링크된 미디어' })} ({data.linkedMedia.length})
+            <Link size={18} /> {t('admin.media.tab.linked', { default: '링크된 미디어' })}
+            {#if linkedMediaLoaded}
+                ({linkedMedia.length})
+            {/if}
         </button>
         <button
             class:active={activeTab === "orphans"}
@@ -745,7 +784,28 @@
         {:else if activeTab === "linked"}
             <!-- Linked Media -->
             <div class="linked-media">
-                {#if data.linkedMedia.length === 0}
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 0.75rem;">
+                    <button
+                        type="button"
+                        class="sync-btn"
+                        onclick={() => loadLinkedMedia(true)}
+                        disabled={linkedMediaLoading}
+                    >
+                        <span class:spinning={linkedMediaLoading}><RefreshCw size={14} /></span>
+                        {t('admin.common.refresh', { default: '새로고침' })}
+                    </button>
+                </div>
+
+                {#if linkedMediaLoading && !linkedMediaLoaded}
+                    <div class="settings-loading">
+                        <RefreshCw size={20} /> {t('admin.common.loading', { default: '로딩 중...' })}
+                    </div>
+                {:else if linkedMediaError}
+                    <div class="orphan-error-banner">
+                        <AlertTriangle size={18} />
+                        <span>{linkedMediaError}</span>
+                    </div>
+                {:else if linkedMedia.length === 0}
                     <div class="empty-state">
                         <Link size={48} />
                         <p>{t('admin.media.linked.empty', { default: '포스트에 링크된 미디어가 없습니다.' })}</p>
@@ -761,7 +821,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {#each data.linkedMedia as media}
+                            {#each linkedMedia as media}
                                 <tr>
                                     <td>
                                         {#if media.type === "image"}

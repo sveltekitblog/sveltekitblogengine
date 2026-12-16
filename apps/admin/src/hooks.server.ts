@@ -66,16 +66,18 @@ export const handle: Handle = async ({ event, resolve }) => {
         }
     }
 
-    const adminSession = await hasValidAdminSession(
-        event.locals.blogDb,
-        event.cookies.get('admin_session'),
-        'admin'
-    );
-    const dashboardSession = await hasValidAdminSession(
-        event.locals.blogDb,
-        event.cookies.get('dashboard_session'),
-        'dashboard'
-    );
+    const [adminSession, dashboardSession] = await Promise.all([
+        hasValidAdminSession(
+            event.locals.blogDb,
+            event.cookies.get('admin_session'),
+            'admin'
+        ),
+        hasValidAdminSession(
+            event.locals.blogDb,
+            event.cookies.get('dashboard_session'),
+            'dashboard'
+        )
+    ]);
 
     // 4. 대시보드 로그인 라우트 (/dashboard/login 및 하위 데이터 요청)
     const isDashLogin = pathname === '/dashboard/login' || pathname.startsWith('/dashboard/login/');

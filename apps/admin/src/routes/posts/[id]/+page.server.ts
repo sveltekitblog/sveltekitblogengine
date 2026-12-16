@@ -86,17 +86,17 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
         const groupId = (currentPost.translation_group_id as string) || currentPost.id;
 
-        // 2. Fetch all posts in this translation group
-        const { results: posts } = await db.prepare(`
-            SELECT p.*, c.name as category_name
-            FROM posts p
-            LEFT JOIN categories c ON p.category_slug = c.slug AND c.lang = p.lang
-            WHERE p.translation_group_id = ?
-        `).bind(groupId).all();
-
-        // 3. Fetch all languages and categories
-        const { results: languages } = await db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all();
-        const { results: categories } = await db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all();
+        // 2 & 3. Fetch translation group posts, languages, and categories in parallel
+        const [{ results: posts }, { results: languages }, { results: categories }] = await Promise.all([
+            db.prepare(`
+                SELECT p.*, c.name as category_name
+                FROM posts p
+                LEFT JOIN categories c ON p.category_slug = c.slug AND c.lang = p.lang
+                WHERE p.translation_group_id = ?
+            `).bind(groupId).all(),
+            db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all(),
+            db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all()
+        ]);
 
         // 4. Strip figure wrappers from post content for editor parsing compatibility
         const parsedPosts = (posts || []).map((post: any) => {

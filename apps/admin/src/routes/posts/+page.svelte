@@ -51,6 +51,22 @@
         deleteConfirmPost = null;
     }
 
+    let dateFormatter = $derived.by(() => {
+        try {
+            return new Intl.DateTimeFormat("en-CA", {
+                timeZone: siteTimezone,
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false
+            });
+        } catch {
+            return null;
+        }
+    });
+
     function formatDate(date: string | number) {
         if (!date) return "-";
 
@@ -70,27 +86,21 @@
             return "Invalid Date";
         }
 
-        try {
-            const parts = new Intl.DateTimeFormat("en-CA", {
-                timeZone: siteTimezone,
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false
-            }).formatToParts(d);
-            const get = (type: string) => parts.find(p => p.type === type)?.value || "";
-            const hour = get("hour") === "24" ? "00" : get("hour");
-            return `${get("year")}-${get("month")}-${get("day")} ${hour}:${get("minute")}`;
-        } catch {
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
-            const hours = String(d.getHours()).padStart(2, "0");
-            const minutes = String(d.getMinutes()).padStart(2, "0");
-            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        if (dateFormatter) {
+            try {
+                const parts = dateFormatter.formatToParts(d);
+                const get = (type: string) => parts.find(p => p.type === type)?.value || "";
+                const hour = get("hour") === "24" ? "00" : get("hour");
+                return `${get("year")}-${get("month")}-${get("day")} ${hour}:${get("minute")}`;
+            } catch {}
         }
+
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hours = String(d.getHours()).padStart(2, "0");
+        const minutes = String(d.getMinutes()).padStart(2, "0");
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
     }
 
     // Language filtering state (1단 언어 축)

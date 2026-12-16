@@ -45,9 +45,11 @@ export const load: PageServerLoad = async ({ locals }) => {
     if (!db) throw error(500, 'Database not found');
 
     try {
-        const { results: languages } = await db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all();
-        const { results: categories } = await db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all();
-        const { results: settingsRows } = await db.prepare("SELECT key, value FROM blog_settings WHERE key IN ('board_api_key', 'board_hub_url', 'board_auto_syndicate')").all();
+        const [{ results: languages }, { results: categories }, { results: settingsRows }] = await Promise.all([
+            db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all(),
+            db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all(),
+            db.prepare("SELECT key, value FROM blog_settings WHERE key IN ('board_api_key', 'board_hub_url', 'board_auto_syndicate')").all()
+        ]);
         const settingsMap = (settingsRows || []).reduce((acc: any, curr: any) => { acc[curr.key] = curr.value; return acc; }, {});
 
         return { 

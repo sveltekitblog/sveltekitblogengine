@@ -27,39 +27,40 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
     }
 
     try {
-        const parentData = await parent();
+        const [
+            parentData,
+            { results: commentResults },
+            { results: gbResults },
+            { results: archivedResults }
+        ] = await Promise.all([
+            parent(),
+            userDb.prepare(`
+                SELECT 
+                    e.id, e.type, e.target_id as post_id, e.parent_id, e.content, 
+                    e.is_private, e.is_deleted, e.ip_address, e.created_at,
+                    u.name as user_name, u.image as user_image, u.email as user_email
+                FROM entries e 
+                LEFT JOIN user u ON e.user_id = u.id
+                WHERE e.type = 'comment'
+                ORDER BY e.created_at DESC
+                LIMIT 200
+            `).all(),
+            userDb.prepare(`
+                SELECT 
+                    e.id, e.type, e.parent_id, e.content, 
+                    e.is_private, e.is_deleted, e.ip_address, e.created_at,
+                    u.name as user_name, u.image as user_image, u.email as user_email
+                FROM entries e 
+                LEFT JOIN user u ON e.user_id = u.id
+                WHERE e.type = 'guestbook'
+                ORDER BY e.created_at DESC
+                LIMIT 200
+            `).all(),
+            userDb.prepare(`
+                SELECT * FROM deleted_entries ORDER BY deleted_at DESC LIMIT 200
+            `).all()
+        ]);
         const defaultLang = parentData?.dbDefaultLang || 'ko';
-
-        // Fetch Comments
-        const { results: commentResults } = await userDb.prepare(`
-            SELECT 
-                e.id, e.type, e.target_id as post_id, e.parent_id, e.content, 
-                e.is_private, e.is_deleted, e.ip_address, e.created_at,
-                u.name as user_name, u.image as user_image, u.email as user_email
-            FROM entries e 
-            LEFT JOIN user u ON e.user_id = u.id
-            WHERE e.type = 'comment'
-            ORDER BY e.created_at DESC
-            LIMIT 200
-        `).all();
-
-        // Fetch Guestbooks
-        const { results: gbResults } = await userDb.prepare(`
-            SELECT 
-                e.id, e.type, e.parent_id, e.content, 
-                e.is_private, e.is_deleted, e.ip_address, e.created_at,
-                u.name as user_name, u.image as user_image, u.email as user_email
-            FROM entries e 
-            LEFT JOIN user u ON e.user_id = u.id
-            WHERE e.type = 'guestbook'
-            ORDER BY e.created_at DESC
-            LIMIT 200
-        `).all();
-
-        // Fetch Archived (Deleted) Entries
-        const { results: archivedResults } = await userDb.prepare(`
-            SELECT * FROM deleted_entries ORDER BY deleted_at DESC LIMIT 200
-        `).all();
 
         let comments = Array.from(commentResults || []);
         const guestbooks = Array.from(gbResults || []);

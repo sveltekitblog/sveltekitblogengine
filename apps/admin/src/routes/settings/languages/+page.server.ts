@@ -18,6 +18,7 @@
 import type { PageServerLoad, Actions } from './$types';
 import { error, fail } from '@sveltejs/kit';
 import { fallbackDictionary as defaultDictionary } from '@blog/shared/i18n';
+import { invalidateAdminCache } from '$lib/server/adminCache';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
     const db = locals.blogDb;
@@ -79,6 +80,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
                 VALUES (?, ?, ?) 
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
             `).bind('ui_dictionary', JSON.stringify(ui_dictionary), new Date().toISOString()).run();
+            invalidateAdminCache('admin:layout_meta');
         }
 
         return {
@@ -140,6 +142,7 @@ export const actions: Actions = {
                 await db.prepare('DELETE FROM languages WHERE code = ? AND is_default = 0').bind(code).run();
             }
 
+            invalidateAdminCache('admin:layout_meta');
             return { success: true };
         } catch (err: any) {
             return fail(500, { error: err.message || 'Operation failed' });
@@ -163,6 +166,7 @@ export const actions: Actions = {
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
             `).bind('ui_dictionary', ui_dictionary_str, new Date().toISOString()).run();
 
+            invalidateAdminCache('admin:layout_meta');
             return { success: true };
         } catch (err: any) {
             return fail(500, { error: err.message || 'Failed to save dictionary' });
@@ -193,6 +197,7 @@ export const actions: Actions = {
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
             `).bind('ui_dictionary', JSON.stringify(ui_dictionary), new Date().toISOString()).run();
 
+            invalidateAdminCache('admin:layout_meta');
             return { success: true };
         } catch (err: any) {
             return fail(500, { error: err.message || 'Force Sync failed' });

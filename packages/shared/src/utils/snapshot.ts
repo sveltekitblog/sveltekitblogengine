@@ -68,92 +68,106 @@ export async function generateSidebarSnapshot(d1: any): Promise<SidebarSnapshot 
         const popularPosts: Record<string, SidebarSnapshotItem[]> = {};
         const categories: Record<string, SidebarCategoryItem[]> = {};
 
-        for (const lang of langCodes) {
-            // Recent posts (Top 10)
-            try {
-                const { results: recents } = await d1.prepare(`
-                    SELECT p.id, p.title, p.slug, p.category_slug as categorySlug,
-                           c.name as categoryName, p.created_at as createdAt, p.published_at as publishedAt,
-                           COALESCE(p.published_at, p.created_at) as displayDate,
-                           p.view_count as viewCount, p.like_count as likeCount
-                    FROM posts p
-                    LEFT JOIN categories c ON c.slug = p.category_slug AND c.lang = p.lang
-                    WHERE p.status = 'published' AND p.type = 'post' AND p.lang = ?
-                    ORDER BY COALESCE(p.published_at, p.created_at) DESC
-                    LIMIT 10
-                `).bind(lang).all();
+        await Promise.all(
+            langCodes.map(async (lang) => {
+                const [recentList, popularList, catList] = await Promise.all([
+                    // Recent posts (Top 10)
+                    (async () => {
+                        try {
+                            const { results: recents } = await d1.prepare(`
+                                SELECT p.id, p.title, p.slug, p.category_slug as categorySlug,
+                                       c.name as categoryName, p.created_at as createdAt, p.published_at as publishedAt,
+                                       COALESCE(p.published_at, p.created_at) as displayDate,
+                                       p.view_count as viewCount, p.like_count as likeCount
+                                FROM posts p
+                                LEFT JOIN categories c ON c.slug = p.category_slug AND c.lang = p.lang
+                                WHERE p.status = 'published' AND p.type = 'post' AND p.lang = ?
+                                ORDER BY COALESCE(p.published_at, p.created_at) DESC
+                                LIMIT 10
+                            `).bind(lang).all();
 
-                recentPosts[lang] = (recents || []).map((r: any) => ({
-                    id: String(r.id),
-                    title: String(r.title || ''),
-                    slug: String(r.slug || ''),
-                    categorySlug: r.categorySlug || undefined,
-                    categoryName: r.categoryName || undefined,
-                    displayDate: r.displayDate || r.createdAt,
-                    createdAt: r.createdAt,
-                    publishedAt: r.publishedAt,
-                    viewCount: Number(r.viewCount || 0),
-                    likeCount: Number(r.likeCount || 0)
-                }));
-            } catch (e) {
-                console.error(`[Snapshot] Failed to fetch recent posts for lang ${lang}:`, e);
-                recentPosts[lang] = [];
-            }
+                            return (recents || []).map((r: any) => ({
+                                id: String(r.id),
+                                title: String(r.title || ''),
+                                slug: String(r.slug || ''),
+                                categorySlug: r.categorySlug || undefined,
+                                categoryName: r.categoryName || undefined,
+                                displayDate: r.displayDate || r.createdAt,
+                                createdAt: r.createdAt,
+                                publishedAt: r.publishedAt,
+                                viewCount: Number(r.viewCount || 0),
+                                likeCount: Number(r.likeCount || 0)
+                            }));
+                        } catch (e) {
+                            console.error(`[Snapshot] Failed to fetch recent posts for lang ${lang}:`, e);
+                            return [];
+                        }
+                    })(),
 
-            // Popular posts (Top 10)
-            try {
-                const { results: populars } = await d1.prepare(`
-                    SELECT p.id, p.title, p.slug, p.category_slug as categorySlug,
-                           c.name as categoryName, p.created_at as createdAt, p.published_at as publishedAt,
-                           COALESCE(p.published_at, p.created_at) as displayDate,
-                           p.view_count as viewCount, p.like_count as likeCount
-                    FROM posts p
-                    LEFT JOIN categories c ON c.slug = p.category_slug AND c.lang = p.lang
-                    WHERE p.status = 'published' AND p.type = 'post' AND p.lang = ?
-                    ORDER BY p.view_count DESC, COALESCE(p.published_at, p.created_at) DESC
-                    LIMIT 10
-                `).bind(lang).all();
+                    // Popular posts (Top 10)
+                    (async () => {
+                        try {
+                            const { results: populars } = await d1.prepare(`
+                                SELECT p.id, p.title, p.slug, p.category_slug as categorySlug,
+                                       c.name as categoryName, p.created_at as createdAt, p.published_at as publishedAt,
+                                       COALESCE(p.published_at, p.created_at) as displayDate,
+                                       p.view_count as viewCount, p.like_count as likeCount
+                                FROM posts p
+                                LEFT JOIN categories c ON c.slug = p.category_slug AND c.lang = p.lang
+                                WHERE p.status = 'published' AND p.type = 'post' AND p.lang = ?
+                                ORDER BY p.view_count DESC, COALESCE(p.published_at, p.created_at) DESC
+                                LIMIT 10
+                            `).bind(lang).all();
 
-                popularPosts[lang] = (populars || []).map((r: any) => ({
-                    id: String(r.id),
-                    title: String(r.title || ''),
-                    slug: String(r.slug || ''),
-                    categorySlug: r.categorySlug || undefined,
-                    categoryName: r.categoryName || undefined,
-                    displayDate: r.displayDate || r.createdAt,
-                    createdAt: r.createdAt,
-                    publishedAt: r.publishedAt,
-                    viewCount: Number(r.viewCount || 0),
-                    likeCount: Number(r.likeCount || 0)
-                }));
-            } catch (e) {
-                console.error(`[Snapshot] Failed to fetch popular posts for lang ${lang}:`, e);
-                popularPosts[lang] = [];
-            }
+                            return (populars || []).map((r: any) => ({
+                                id: String(r.id),
+                                title: String(r.title || ''),
+                                slug: String(r.slug || ''),
+                                categorySlug: r.categorySlug || undefined,
+                                categoryName: r.categoryName || undefined,
+                                displayDate: r.displayDate || r.createdAt,
+                                createdAt: r.createdAt,
+                                publishedAt: r.publishedAt,
+                                viewCount: Number(r.viewCount || 0),
+                                likeCount: Number(r.likeCount || 0)
+                            }));
+                        } catch (e) {
+                            console.error(`[Snapshot] Failed to fetch popular posts for lang ${lang}:`, e);
+                            return [];
+                        }
+                    })(),
 
-            // Categories (with post counts)
-            try {
-                const { results: cats } = await d1.prepare(`
-                    SELECT c.slug, c.name, COUNT(p.id) as count
-                    FROM categories c
-                    INNER JOIN posts p ON p.category_slug = c.slug AND p.lang = c.lang AND p.status = 'published' AND p.type = 'post'
-                    WHERE c.lang = ?
-                    GROUP BY c.slug, c.name
-                    HAVING count > 0
-                    ORDER BY c.name ASC
-                `).bind(lang).all();
+                    // Categories (with post counts)
+                    (async () => {
+                        try {
+                            const { results: cats } = await d1.prepare(`
+                                SELECT c.slug, c.name, COUNT(p.id) as count
+                                FROM categories c
+                                INNER JOIN posts p ON p.category_slug = c.slug AND p.lang = c.lang AND p.status = 'published' AND p.type = 'post'
+                                WHERE c.lang = ?
+                                GROUP BY c.slug, c.name
+                                HAVING count > 0
+                                ORDER BY c.name ASC
+                            `).bind(lang).all();
 
-                categories[lang] = (cats || []).map((c: any) => ({
-                    id: String(c.slug),
-                    name: String(c.name || ''),
-                    slug: String(c.slug || ''),
-                    count: Number(c.count || 0)
-                }));
-            } catch (e) {
-                console.error(`[Snapshot] Failed to fetch categories for lang ${lang}:`, e);
-                categories[lang] = [];
-            }
-        }
+                            return (cats || []).map((c: any) => ({
+                                id: String(c.slug),
+                                name: String(c.name || ''),
+                                slug: String(c.slug || ''),
+                                count: Number(c.count || 0)
+                            }));
+                        } catch (e) {
+                            console.error(`[Snapshot] Failed to fetch categories for lang ${lang}:`, e);
+                            return [];
+                        }
+                    })()
+                ]);
+
+                recentPosts[lang] = recentList;
+                popularPosts[lang] = popularList;
+                categories[lang] = catList;
+            })
+        );
 
         const snapshot: SidebarSnapshot = {
             updatedAt: new Date().toISOString(),

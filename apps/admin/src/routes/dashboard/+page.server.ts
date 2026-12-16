@@ -54,11 +54,15 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
     if (!db) throw error(500, 'Database not found');
 
     try {
-        const parentData = await parent();
+        const [parentData, settingsQuery] = await Promise.all([
+            parent(),
+            db.prepare(
+                "SELECT key, value FROM blog_settings WHERE key IN ('dashboard_recent_posts', 'dashboard_recent_comments', 'dashboard_recent_guestbooks', 'timezone', 'cfa_host_filter')"
+            ).all()
+        ]);
         const defaultLang = parentData?.dbDefaultLang || 'ko';
+        const settingsResults = settingsQuery?.results;
 
-        // Load dashboard settings
-        const { results: settingsResults } = await db.prepare('SELECT key, value FROM blog_settings').all();
         let limitPosts = 5, limitComments = 10, limitGuestbooks = 5;
         let siteTimezone = 'UTC';
         let cfaHostFilter: 'site_only' | 'all' = 'site_only';
@@ -87,113 +91,9 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
         const today     = getSiteDate(siteTimezone, 0);
         const d28Ago    = getSiteDate(siteTimezone, -28);
 
-        // Recent Posts
-        let { results: recentPostsRaw } = await db.prepare(`
-            SELECT id, title, slug,
-                   CASE WHEN status = 'published' THEN COALESCE(published_at, created_at) ELSE created_at END as created_at,
-                   published_at, status, view_count
-            FROM posts ORDER BY COALESCE(published_at, created_at) DESC LIMIT ?
-        `).bind(limitPosts).all();
-
-        let recentPosts = Array.from(recentPostsRaw || []);
-        if (userDb && recentPosts.length > 0) {
-            try {
-                const postIds = recentPosts.map((p: any) => p.id).filter(Boolean);
-                const placeholders = postIds.map(() => '?').join(',');
-                const { results: viewResults } = postIds.length > 0
-                    ? await userDb.prepare(`
-                        SELECT post_id, SUM(views) as total_views FROM post_views WHERE post_id IN (${placeholders}) GROUP BY post_id
-                    `).bind(...postIds).all()
-                    : { results: [] };
-                let viewMap: Record<string, number> = {};
-                for (const row of (viewResults || []) as any[]) { viewMap[row.post_id] = row.total_views || 0; }
-                recentPosts = recentPosts.map((p: any) => ({
-                    ...p,
-                    view_count: (p.id in viewMap) ? viewMap[p.id as string] : (p.view_count || 0)
-                }));
-            } catch (e) { console.warn('Failed to load views for recent posts from USER_DB:', e); }
-        } else {
-            recentPosts = recentPosts.map((p: any) => ({
-                ...p,
-                view_count: p.view_count || 0
-            }));
-        }
-
-        // Recent Comments & Guestbooks
-        let recentComments: any[]   = [];
-        let recentGuestbooks: any[] = [];
-
-        if (userDb) {
-            try {
-                const { results: commentResults } = await userDb.prepare(`
-                    SELECT e.id, e.content, e.created_at, e.target_id as post_id, u.name as user_name, u.image as user_image
-                    FROM entries e LEFT JOIN user u ON e.user_id = u.id
-                    WHERE e.type = 'comment' AND e.is_deleted = 0
-                    ORDER BY e.created_at DESC LIMIT ?
-                `).bind(limitComments).all();
-
-                if (commentResults && commentResults.length > 0) {
-                    const cPostIds = [...new Set(commentResults.map((c: any) => c.post_id).filter((id: any) => id != null))];
-                    if (cPostIds.length > 0) {
-                        const placeholders = cPostIds.map(() => '?').join(',');
-                        const { results: postTitles } = await db
-                            .prepare(`SELECT id, title, slug, lang FROM posts WHERE slug IN (${placeholders}) OR id IN (${placeholders})`)
-                            .bind(...cPostIds, ...cPostIds)
-                            .all();
-                        let titleMap: Record<string, any> = {};
-                        for (const row of (postTitles || []) as any[]) {
-                            const keys = [row.id, row.slug].filter(Boolean);
-                            for (const key of keys) {
-                                const current = titleMap[key];
-                                if (!current || (current.lang !== defaultLang && row.lang === defaultLang)) {
-                                    titleMap[key] = { id: row.id, title: row.title, slug: row.slug, lang: row.lang };
-                                }
-                            }
-                        }
-                        recentComments = commentResults.map((c: any) => ({
-                            ...c,
-                            post_title: titleMap[c.post_id]?.title || '알 수 없는 포스트',
-                            post_id: titleMap[c.post_id]?.id || c.post_id,
-                            post_slug: titleMap[c.post_id]?.slug || ''
-                        }));
-                    } else { recentComments = commentResults; }
-                }
-
-                const { results: gbResults } = await userDb.prepare(`
-                    SELECT e.id, e.content, e.created_at, e.is_private, u.name as user_name, u.image as user_image
-                    FROM entries e LEFT JOIN user u ON e.user_id = u.id
-                    WHERE e.type = 'guestbook' AND e.is_deleted = 0
-                    ORDER BY e.created_at DESC LIMIT ?
-                `).bind(limitGuestbooks).all();
-                recentGuestbooks = gbResults || [];
-            } catch (e) { console.warn('Failed to load user-db entries:', e); }
-        }
-
-        // ── Visitor Analytics & AdSense ───────────────────────────────────────
         const requestedProvider = (url.searchParams.get('provider') || 'cf').toLowerCase();
         const activeProvider = requestedProvider === 'ga4' ? 'ga4' : 'cf';
 
-        // CFA data is collected by the separate scheduled Worker. The dashboard
-        // deliberately has no CFA API token and reads only durable D1 snapshots.
-        let cfSnapshots: any[] = [];
-        let cfSyncState: any = null;
-        try {
-            const { results: cfSnapshotRows } = await db.prepare(`
-                SELECT date, page_views, visitors, details_json, sample_interval, is_exact, fetched_at
-                FROM cf_daily_snapshots
-                WHERE date >= ?
-                ORDER BY date ASC
-            `).bind(d28Ago).all();
-            cfSnapshots = (cfSnapshotRows || []) as any[];
-            cfSyncState = await db.prepare(`
-                SELECT initialized_at, last_synced_at, last_error FROM cf_sync_state WHERE id = 1
-            `).first();
-        } catch (e) {
-            console.warn('[Dashboard] cf_daily_snapshots or cf_sync_state table does not exist yet. Falling back to dummy data.', e);
-        }
-        const isCfConfigured = Boolean(cfSyncState || cfSnapshots.length > 0);
-
-        // 2) GA4 Config
         const ga4Config = {
             propertyId:  (platform?.env as any)?.GA4_PROPERTY_ID  as string,
             clientEmail: (platform?.env as any)?.GA4_CLIENT_EMAIL  as string,
@@ -201,7 +101,236 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
         };
         const isGa4Configured = Boolean(ga4Config.propertyId && ga4Config.clientEmail && ga4Config.privateKey);
 
-        let analyticsError: string | null = null;
+        const adsenseConfig: AdSenseConfig = {
+            accountId:    (platform?.env as any)?.ADSENSE_ACCOUNT_ID    as string,
+            clientId:     (platform?.env as any)?.ADSENSE_CLIENT_ID     as string,
+            clientSecret: (platform?.env as any)?.ADSENSE_CLIENT_SECRET as string,
+            refreshToken: (platform?.env as any)?.ADSENSE_REFRESH_TOKEN as string,
+        };
+
+        // 독립된 DB 조회 및 외부 리포트 호출을 병렬 실행
+        const [
+            recentPosts,
+            interactionsData,
+            cfData,
+            visitorStatsData,
+            ga4ReportData,
+            adsenseResult
+        ] = await Promise.all([
+            // 1) Recent Posts + USER_DB views
+            (async () => {
+                const { results: recentPostsRaw } = await db.prepare(`
+                    SELECT id, title, slug,
+                           CASE WHEN status = 'published' THEN COALESCE(published_at, created_at) ELSE created_at END as created_at,
+                           published_at, status, view_count
+                    FROM posts ORDER BY COALESCE(published_at, created_at) DESC LIMIT ?
+                `).bind(limitPosts).all();
+
+                const list = Array.from(recentPostsRaw || []);
+                if (userDb && list.length > 0) {
+                    try {
+                        const postIds = list.map((p: any) => p.id).filter(Boolean);
+                        const placeholders = postIds.map(() => '?').join(',');
+                        const { results: viewResults } = postIds.length > 0
+                            ? await userDb.prepare(`
+                                SELECT post_id, SUM(views) as total_views FROM post_views WHERE post_id IN (${placeholders}) GROUP BY post_id
+                            `).bind(...postIds).all()
+                            : { results: [] };
+                        const viewMap: Record<string, number> = {};
+                        for (const row of (viewResults || []) as any[]) { viewMap[row.post_id] = row.total_views || 0; }
+                        return list.map((p: any) => ({
+                            ...p,
+                            view_count: (p.id in viewMap) ? viewMap[p.id as string] : (p.view_count || 0)
+                        }));
+                    } catch (e) {
+                        console.warn('Failed to load views for recent posts from USER_DB:', e);
+                    }
+                }
+                return list.map((p: any) => ({
+                    ...p,
+                    view_count: p.view_count || 0
+                }));
+            })(),
+
+            // 2) Recent Comments & Guestbooks
+            (async () => {
+                let recentComments: any[] = [];
+                let recentGuestbooks: any[] = [];
+                if (!userDb) return { recentComments, recentGuestbooks };
+                try {
+                    const [{ results: commentResults }, { results: gbResults }] = await Promise.all([
+                        userDb.prepare(`
+                            SELECT e.id, e.content, e.created_at, e.target_id as post_id, u.name as user_name, u.image as user_image
+                            FROM entries e LEFT JOIN user u ON e.user_id = u.id
+                            WHERE e.type = 'comment' AND e.is_deleted = 0
+                            ORDER BY e.created_at DESC LIMIT ?
+                        `).bind(limitComments).all(),
+                        userDb.prepare(`
+                            SELECT e.id, e.content, e.created_at, e.is_private, u.name as user_name, u.image as user_image
+                            FROM entries e LEFT JOIN user u ON e.user_id = u.id
+                            WHERE e.type = 'guestbook' AND e.is_deleted = 0
+                            ORDER BY e.created_at DESC LIMIT ?
+                        `).bind(limitGuestbooks).all()
+                    ]);
+
+                    if (commentResults && commentResults.length > 0) {
+                        const cPostIds = [...new Set(commentResults.map((c: any) => c.post_id).filter((id: any) => id != null))];
+                        if (cPostIds.length > 0) {
+                            const placeholders = cPostIds.map(() => '?').join(',');
+                            const { results: postTitles } = await db
+                                .prepare(`SELECT id, title, slug, lang FROM posts WHERE slug IN (${placeholders}) OR id IN (${placeholders})`)
+                                .bind(...cPostIds, ...cPostIds)
+                                .all();
+                            const titleMap: Record<string, any> = {};
+                            for (const row of (postTitles || []) as any[]) {
+                                const keys = [row.id, row.slug].filter(Boolean);
+                                for (const key of keys) {
+                                    const current = titleMap[key];
+                                    if (!current || (current.lang !== defaultLang && row.lang === defaultLang)) {
+                                        titleMap[key] = { id: row.id, title: row.title, slug: row.slug, lang: row.lang };
+                                    }
+                                }
+                            }
+                            recentComments = commentResults.map((c: any) => ({
+                                ...c,
+                                post_title: titleMap[c.post_id]?.title || '알 수 없는 포스트',
+                                post_id: titleMap[c.post_id]?.id || c.post_id,
+                                post_slug: titleMap[c.post_id]?.slug || ''
+                            }));
+                        } else {
+                            recentComments = commentResults;
+                        }
+                    }
+                    recentGuestbooks = gbResults || [];
+                } catch (e) {
+                    console.warn('Failed to load user-db entries:', e);
+                }
+                return { recentComments, recentGuestbooks };
+            })(),
+
+            // 3) CFA D1 Snapshots + Sync State
+            (async () => {
+                try {
+                    const [{ results: cfSnapshotRows }, cfSyncState] = await Promise.all([
+                        db.prepare(`
+                            SELECT date, page_views, visitors, details_json, sample_interval, is_exact, fetched_at
+                            FROM cf_daily_snapshots
+                            WHERE date >= ?
+                            ORDER BY date ASC
+                        `).bind(d28Ago).all(),
+                        db.prepare(`
+                            SELECT initialized_at, last_synced_at, last_error FROM cf_sync_state WHERE id = 1
+                        `).first()
+                    ]);
+                    return {
+                        cfSnapshots: (cfSnapshotRows || []) as any[],
+                        cfSyncState: cfSyncState || null
+                    };
+                } catch (e) {
+                    console.warn('[Dashboard] cf_daily_snapshots or cf_sync_state table does not exist yet. Falling back to dummy data.', e);
+                    return { cfSnapshots: [] as any[], cfSyncState: null };
+                }
+            })(),
+
+            // 4) Legacy visitor_stats (yesterday / today / total)
+            Promise.all([
+                db.prepare('SELECT * FROM visitor_stats WHERE date = ?').bind(yesterday).first(),
+                db.prepare('SELECT * FROM visitor_stats WHERE date = ?').bind(today).first(),
+                db.prepare('SELECT SUM(unique_visitors) as total, SUM(page_views) as total_views FROM visitor_stats').first()
+            ]),
+
+            // 5) GA4 (when selected and configured)
+            (async () => {
+                if (activeProvider !== 'ga4' || !isGa4Configured) {
+                    return { trafficData: null, sourceData: null, analyticsError: null as string | null };
+                }
+                try {
+                    const ga4Token = await getGa4AccessToken(ga4Config);
+                    const batchResult = await runGa4BatchReport(ga4Config, [
+                        {
+                            dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
+                            dimensions: [{ name: 'date' }],
+                            metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
+                            orderBys: [{ dimension: { dimensionName: 'date' } }]
+                        },
+                        {
+                            dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
+                            dimensions: [{ name: 'sessionSourceMedium' }],
+                            metrics: [{ name: 'sessions' }],
+                            orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+                            limit: 5
+                        }
+                    ], ga4Token);
+
+                    const [gTraffic, gSource] = batchResult.reports ?? [];
+                    return { trafficData: gTraffic, sourceData: gSource, analyticsError: null as string | null };
+                } catch (e: any) {
+                    console.error('GA4 Fetch error:', e);
+                    return { trafficData: null, sourceData: null, analyticsError: `GA4 데이터 통신 오류: ${e.message}` };
+                }
+            })(),
+
+            // 6) AdSense API
+            (async () => {
+                if (!(adsenseConfig.accountId && adsenseConfig.clientId && adsenseConfig.clientSecret && adsenseConfig.refreshToken)) {
+                    return {
+                        adsenseData: {
+                            today: { rows: [{ cells: [{ value: '4.24' }, { value: '450' }, { value: '15' }] }] },
+                            yesterday: { rows: [{ cells: [{ value: '8.56' }, { value: '890' }, { value: '27' }] }] },
+                            month: { rows: [{ cells: [{ value: '145.12' }, { value: '14500' }, { value: '380' }] }] },
+                            chart: { rows: [] }
+                        },
+                        adsenseError: null as string | null,
+                        isAdsenseDummyData: true
+                    };
+                }
+                try {
+                    const adsenseToken = await getAdsenseAccessToken(adsenseConfig);
+                    const chartQs = new URLSearchParams();
+                    chartQs.append('metrics', 'ESTIMATED_EARNINGS');
+                    chartQs.append('metrics', 'PAGE_VIEWS');
+                    chartQs.append('metrics', 'CLICKS');
+                    chartQs.append('dateRange', 'LAST_30_DAYS');
+                    chartQs.append('dimensions', 'DATE');
+
+                    const chartRes = await runAdsenseReport(adsenseConfig, chartQs, adsenseToken);
+                    const currentMonth = today.substring(0, 7);
+                    const allRows: any[] = chartRes.rows || [];
+                    const findRow = (dateStr: string) => allRows.find((r: any) => r.cells[0].value === dateStr);
+                    const makeStatRow = (row: any) => row ? { rows: [{ cells: [row.cells[1], row.cells[2], row.cells[3]] }] } : { rows: [] };
+                    const monthRows = allRows.filter((r: any) => String(r.cells[0].value).startsWith(currentMonth));
+                    const monthEarnings = monthRows.reduce((s: number, r: any) => s + parseFloat(r.cells[1].value || '0'), 0);
+                    const monthViews    = monthRows.reduce((s: number, r: any) => s + parseInt(r.cells[2].value || '0', 10), 0);
+                    const monthClicks   = monthRows.reduce((s: number, r: any) => s + parseInt(r.cells[3].value || '0', 10), 0);
+
+                    return {
+                        adsenseData: {
+                            today:     makeStatRow(findRow(today)),
+                            yesterday: makeStatRow(findRow(yesterday)),
+                            month: { rows: [{ cells: [{ value: monthEarnings.toFixed(2) }, { value: String(monthViews) }, { value: String(monthClicks) }] }] },
+                            chart: chartRes
+                        },
+                        adsenseError: null as string | null,
+                        isAdsenseDummyData: false
+                    };
+                } catch (e: any) {
+                    console.error('AdSense Fetch error:', e);
+                    return {
+                        adsenseData: null,
+                        adsenseError: `애드센스 통신 오류: ${e.message}`,
+                        isAdsenseDummyData: false
+                    };
+                }
+            })()
+        ]);
+
+        const { recentComments, recentGuestbooks } = interactionsData;
+        const { cfSnapshots, cfSyncState } = cfData;
+        const [yesterdayStats, todayStats, totalStats]: any[] = visitorStatsData;
+        const isCfConfigured = Boolean(cfSyncState || cfSnapshots.length > 0);
+        const { adsenseData, adsenseError, isAdsenseDummyData } = adsenseResult;
+
+        let analyticsError: string | null = ga4ReportData.analyticsError;
         let isDummyData = false;
         let trafficData: any = null;
         let sourceData: any = null;
@@ -266,31 +395,8 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
         } else {
             // ── Google Analytics 4 (선택 엔진) ─────────────────────────────────
             if (isGa4Configured) {
-                try {
-                    const ga4Token = await getGa4AccessToken(ga4Config);
-                    const batchResult = await runGa4BatchReport(ga4Config, [
-                        {
-                            dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
-                            dimensions: [{ name: 'date' }],
-                            metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
-                            orderBys: [{ dimension: { dimensionName: 'date' } }]
-                        },
-                        {
-                            dateRanges: [{ startDate: '28daysAgo', endDate: 'today' }],
-                            dimensions: [{ name: 'sessionSourceMedium' }],
-                            metrics: [{ name: 'sessions' }],
-                            orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
-                            limit: 5
-                        }
-                    ], ga4Token);
-
-                    const [gTraffic, gSource] = batchResult.reports ?? [];
-                    trafficData = gTraffic;
-                    sourceData = gSource;
-                } catch (e: any) {
-                    console.error('GA4 Fetch error:', e);
-                    analyticsError = `GA4 데이터 통신 오류: ${e.message}`;
-                }
+                trafficData = ga4ReportData.trafficData;
+                sourceData = ga4ReportData.sourceData;
             } else {
                 isDummyData = true;
                 trafficData = {
@@ -310,10 +416,6 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
             }
         }
 
-        const yesterdayStats: any = await db.prepare('SELECT * FROM visitor_stats WHERE date = ?').bind(yesterday).first();
-        const todayStats:     any = await db.prepare('SELECT * FROM visitor_stats WHERE date = ?').bind(today).first();
-        const totalStats:     any = await db.prepare('SELECT SUM(unique_visitors) as total, SUM(page_views) as total_views FROM visitor_stats').first();
-
         // 상단 카드와 하단 차트 수치 일원화: cf_daily_snapshots 우선 매핑
         const yesterdaySnapshot = cfSnapshots.find((r: any) => r.date === yesterday);
         const todaySnapshot     = cfSnapshots.find((r: any) => r.date === today);
@@ -321,58 +423,6 @@ export const load: PageServerLoad = async ({ locals, platform, parent, url }) =>
         const yesterdayViews    = yesterdaySnapshot ? yesterdaySnapshot.page_views : (yesterdayStats?.page_views || 0);
         const todayVisitors     = todaySnapshot     ? todaySnapshot.visitors     : (todayStats?.unique_visitors || 0);
         const todayViews        = todaySnapshot     ? todaySnapshot.page_views     : (todayStats?.page_views || 0);
-
-        // AdSense
-        let adsenseData: any = null;
-        let adsenseError: string | null = null;
-        let isAdsenseDummyData = false;
-
-        const adsenseConfig: AdSenseConfig = {
-            accountId:    (platform?.env as any)?.ADSENSE_ACCOUNT_ID    as string,
-            clientId:     (platform?.env as any)?.ADSENSE_CLIENT_ID     as string,
-            clientSecret: (platform?.env as any)?.ADSENSE_CLIENT_SECRET as string,
-            refreshToken: (platform?.env as any)?.ADSENSE_REFRESH_TOKEN as string,
-        };
-
-        if (adsenseConfig.accountId && adsenseConfig.clientId && adsenseConfig.clientSecret && adsenseConfig.refreshToken) {
-            try {
-                const adsenseToken = await getAdsenseAccessToken(adsenseConfig);
-                const chartQs = new URLSearchParams();
-                chartQs.append('metrics', 'ESTIMATED_EARNINGS');
-                chartQs.append('metrics', 'PAGE_VIEWS');
-                chartQs.append('metrics', 'CLICKS');
-                chartQs.append('dateRange', 'LAST_30_DAYS');
-                chartQs.append('dimensions', 'DATE');
-
-                const chartRes = await runAdsenseReport(adsenseConfig, chartQs, adsenseToken);
-                const currentMonth = today.substring(0, 7);
-                const allRows: any[] = chartRes.rows || [];
-                const findRow = (dateStr: string) => allRows.find((r: any) => r.cells[0].value === dateStr);
-                const makeStatRow = (row: any) => row ? { rows: [{ cells: [row.cells[1], row.cells[2], row.cells[3]] }] } : { rows: [] };
-                const monthRows = allRows.filter((r: any) => String(r.cells[0].value).startsWith(currentMonth));
-                const monthEarnings = monthRows.reduce((s: number, r: any) => s + parseFloat(r.cells[1].value || '0'), 0);
-                const monthViews    = monthRows.reduce((s: number, r: any) => s + parseInt(r.cells[2].value || '0', 10), 0);
-                const monthClicks   = monthRows.reduce((s: number, r: any) => s + parseInt(r.cells[3].value || '0', 10), 0);
-
-                adsenseData = {
-                    today:     makeStatRow(findRow(today)),
-                    yesterday: makeStatRow(findRow(yesterday)),
-                    month: { rows: [{ cells: [{ value: monthEarnings.toFixed(2) }, { value: String(monthViews) }, { value: String(monthClicks) }] }] },
-                    chart: chartRes
-                };
-            } catch (e: any) {
-                console.error('AdSense Fetch error:', e);
-                adsenseError = `애드센스 통신 오류: ${e.message}`;
-            }
-        } else {
-            isAdsenseDummyData = true;
-            adsenseData = { 
-                today: { rows: [{ cells: [{ value: '4.24' }, { value: '450' }, { value: '15' }] }] },
-                yesterday: { rows: [{ cells: [{ value: '8.56' }, { value: '890' }, { value: '27' }] }] },
-                month: { rows: [{ cells: [{ value: '145.12' }, { value: '14500' }, { value: '380' }] }] },
-                chart: { rows: [] }
-            };
-        }
 
         return {
             stats: {
