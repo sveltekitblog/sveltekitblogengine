@@ -247,7 +247,14 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
 
     // Insert text at current cursor location
     function insertAtCursor(before: string, after: string = "") {
-        if (!textareaEl) return;
+        if (!textareaEl) {
+            const sep = rawText.length > 0 && !rawText.endsWith("\n") ? "\n" : "";
+            rawText = rawText + sep + before + after;
+            if (viewMode === "preview") {
+                viewMode = "split";
+            }
+            return;
+        }
 
         const start = textareaEl.selectionStart;
         const end = textareaEl.selectionEnd;
@@ -281,7 +288,7 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
         }
     }
 
-    // Markdown 및 HTML 이미지 개수 계산 함수 (중복 방지용)
+    // Markdown 및 HTML 이미지 개수 및 기존 최대 번호 계산 (덮어쓰기 방지용)
     function calculateImageCount(text: string): number {
         if (!text) return 1;
         const mdImageRegex = /!\[.*?\]\(.*?\)/g;
@@ -290,7 +297,17 @@ thumbnailFit: "${thumbnailFit || 'cover'}"
         const mdMatches = text.match(mdImageRegex) || [];
         const htmlMatches = text.match(htmlImageRegex) || [];
 
-        return mdMatches.length + htmlMatches.length + 1;
+        let maxNum = mdMatches.length + htmlMatches.length;
+        const numRegex = /-(\d{3,})\.[a-z0-9]+(?:["')\s]|$)/gi;
+        let match: RegExpExecArray | null;
+        while ((match = numRegex.exec(text)) !== null) {
+            const num = parseInt(match[1], 10);
+            if (!isNaN(num) && num > maxNum) {
+                maxNum = num;
+            }
+        }
+
+        return maxNum + 1;
     }
 
     let imageCounter = $derived(calculateImageCount(rawText));

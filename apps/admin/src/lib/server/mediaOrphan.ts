@@ -68,21 +68,39 @@ export async function collectReferencedPostKeys(db: any): Promise<Set<string>> {
     const referenced = new Set<string>();
     if (!db) return referenced;
 
-    const addTextRefs = (text: string | null | undefined) => {
-        if (!text || typeof text !== 'string') return;
-        const regex = /(?:^|[\s"'(\[=,/])(posts\/[^\s"'<>)\]#?&]+)/gi;
-        let match: RegExpExecArray | null;
-        while ((match = regex.exec(text)) !== null) {
-            const norm = normalizeStorageKey(match[1]);
-            if (!norm) continue;
-            for (const sibling of expandVariantSiblings(norm)) {
+    const addNormalized = (rawCandidate: unknown) => {
+        const norm = normalizeStorageKey(rawCandidate);
+        if (!norm) return;
+        for (const sibling of expandVariantSiblings(norm)) {
+            referenced.add(sibling);
+        }
+        const decoded = safeDecodeKey(norm);
+        if (decoded !== norm) {
+            for (const sibling of expandVariantSiblings(decoded)) {
                 referenced.add(sibling);
             }
-            const decoded = safeDecodeKey(norm);
-            if (decoded !== norm) {
-                for (const sibling of expandVariantSiblings(decoded)) {
-                    referenced.add(sibling);
-                }
+        }
+    };
+
+    const addTextRefs = (text: string | null | undefined) => {
+        if (!text || typeof text !== 'string') return;
+        const normalizedText = text
+            .replace(/&amp;/gi, '&')
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/gi, '"');
+
+        const regex = /(?:^|[\s"'(\[=,/])(posts\/[^\s"'<>)\]#?&]+)/gi;
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(normalizedText)) !== null) {
+            addNormalized(match[1]);
+        }
+
+        // Also parse full HTML attribute values (src/data-original/href) so special characters are never truncated
+        const attrRegex = /(?:src|data-original|href)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+        while ((match = attrRegex.exec(normalizedText)) !== null) {
+            const attrVal = match[1] || match[2];
+            if (attrVal && attrVal.includes('posts/')) {
+                addNormalized(attrVal);
             }
         }
     };
@@ -109,6 +127,30 @@ export async function collectReferencedPostKeys(db: any): Promise<Set<string>> {
     }
 
     return referenced;
+}
+
+/** Collect all existing post slugs in D1 (published, draft, scheduled) to flag active-slug orphans. */
+export async function collectExistingPostSlugs(db: any): Promise<Set<string>> {
+    const slugs = new Set<string>();
+    if (!db) return slugs;
+    try {
+        const { results } = await db
+            .prepare("SELECT DISTINCT slug FROM posts WHERE slug IS NOT NULL AND slug != ''")
+            .all();
+        for (const row of (results || []) as any[]) {
+            if (typeof row?.slug === 'string' && row.slug.trim()) {
+                const raw = row.slug.trim();
+                slugs.add(raw);
+                const decoded = safeDecodeKey(raw);
+                if (decoded !== raw) {
+                    slugs.add(decoded);
+                }
+            }
+        }
+    } catch (e) {
+        console.warn('[MediaOrphan] Failed to collect existing post slugs:', e);
+    }
+    return slugs;
 }
 
 /**

@@ -52,6 +52,7 @@
         key: string;
         slug: string;
         variant: string;
+        postExists?: boolean;
         size: number;
         uploaded: string;
         url: string;
@@ -419,10 +420,23 @@
 
     async function deleteSelectedOrphans() {
         if (selectedOrphanKeys.size === 0 || orphanDeleting) return;
-        const msg = t('admin.media.orphans.confirm_delete', {
+        const selectedActiveItems = orphanItems.filter(
+            (item) => selectedOrphanKeys.has(item.key) && item.postExists,
+        );
+        let msg = t('admin.media.orphans.confirm_delete', {
             count: String(selectedOrphanKeys.size),
             default: `선택한 ${selectedOrphanKeys.size}개의 미사용(고아) 파일을 스토리지에서 영구 삭제하시겠습니까?\n(삭제 직전 DB 참조 여부를 한 번 더 재검증합니다.)`,
         });
+        if (selectedActiveItems.length > 0) {
+            const activeSlugs = Array.from(
+                new Set(selectedActiveItems.map((item) => item.slug).filter(Boolean)),
+            ).join(", ");
+            msg += t('admin.media.orphans.confirm_active_slug_note', {
+                activeCount: String(selectedActiveItems.length),
+                slugs: activeSlugs || "-",
+                default: `\n\n⚠️ 이 중 ${selectedActiveItems.length}개는 현재 DB에 존재하는 글 슬러그(${activeSlugs || "-"}) 폴더의 미참조 파일입니다. 편집·작성 중인 이미지가 아닌지 확인하세요.`,
+            });
+        }
         if (!confirm(msg)) return;
 
         orphanDeleting = true;
@@ -1309,6 +1323,16 @@
                                     </td>
                                     <td class="url-cell">
                                         <a href={item.previewUrl} target="_blank" rel="noopener noreferrer">{item.key}</a>
+                                        {#if item.postExists}
+                                            <span
+                                                class="badge warn-slug"
+                                                title={t('admin.media.orphans.active_slug_title', {
+                                                    default: 'DB에 동일 슬러그의 글이 존재하지만 본문·대표이미지에서 참조되지 않는 파일입니다. 편집 중이거나 중복 업로드본인지 확인하세요.'
+                                                })}
+                                            >
+                                                ⚠️ {t('admin.media.orphans.active_slug_badge', { default: '활성 글 슬러그 (미참조)' })}
+                                            </span>
+                                        {/if}
                                     </td>
                                     <td>
                                         <span class="badge">{item.variant}</span>
@@ -2165,6 +2189,14 @@
     .badge.internal {
         background: #dcfce7;
         color: #166534;
+    }
+
+    .badge.warn-slug {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fcd34d;
+        margin-left: 0.4rem;
+        font-size: 0.7rem;
     }
 
     :global(.spinning) {

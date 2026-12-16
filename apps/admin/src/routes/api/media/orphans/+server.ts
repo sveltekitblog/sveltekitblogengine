@@ -19,6 +19,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getStorageAdapter } from '$lib/server/storageAdapter';
 import {
+    collectExistingPostSlugs,
     collectReferencedPostKeys,
     normalizeStorageKey,
     safeDecodeKey,
@@ -56,19 +57,24 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
         if (siteUrl.endsWith('/')) siteUrl = siteUrl.slice(0, -1);
 
         const adapter = await getStorageAdapter(platform!, db);
-        const [scanned, referencedKeys] = await Promise.all([
+        const [scanned, referencedKeys, existingSlugs] = await Promise.all([
             scanAllPostKeys(adapter),
-            collectReferencedPostKeys(db)
+            collectReferencedPostKeys(db),
+            collectExistingPostSlugs(db)
         ]);
 
         const orphans = scanned.objects
             .filter((obj) => !referencedKeys.has(obj.key) && !referencedKeys.has(safeDecodeKey(obj.key)))
             .map((obj) => {
                 const { slug, variant } = parsePostKeyMeta(obj.key);
+                const postExists = Boolean(
+                    slug && (existingSlugs.has(slug) || existingSlugs.has(safeDecodeKey(slug)))
+                );
                 return {
                     key: obj.key,
                     slug,
                     variant,
+                    postExists,
                     size: obj.size,
                     uploaded: obj.uploaded,
                     url: adapter.getPublicUrl(obj.key, siteUrl),

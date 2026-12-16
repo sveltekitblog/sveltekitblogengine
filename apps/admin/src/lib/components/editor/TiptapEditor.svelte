@@ -695,19 +695,33 @@
     // Image Upload Logic
     function calculateImageCount() {
         let count = 0;
+        let maxNum = 0;
+        const scanSrc = (src: unknown) => {
+            if (typeof src !== "string") return;
+            const match = src.match(/-(\d{3,})\.[a-z0-9]+(?:[?#]|$)/i);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!isNaN(num) && num > maxNum) {
+                    maxNum = num;
+                }
+            }
+        };
         if (editor) {
             editor.state.doc.descendants((node: any) => {
                 if (node.type.name === "image") {
                     count++;
+                    scanSrc(node.attrs?.src);
                 } else if (node.type.name === "imageCarousel") {
-                    count += Array.isArray(node.attrs?.slides)
-                        ? node.attrs.slides.length
-                        : 0;
+                    const slides = Array.isArray(node.attrs?.slides)
+                        ? node.attrs.slides
+                        : [];
+                    count += slides.length;
+                    slides.forEach((s: any) => scanSrc(s?.src));
                 }
                 return true;
             });
         }
-        return count + 1;
+        return Math.max(count, maxNum) + 1;
     }
 
     function openImageModal() {

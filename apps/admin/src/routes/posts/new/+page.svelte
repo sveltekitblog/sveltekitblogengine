@@ -216,6 +216,50 @@
         }
     }
 
+    function sendCleanupSessionKeys(keys: string[]) {
+        if (keys.length === 0) return;
+        const payload = JSON.stringify({ keys });
+        try {
+            if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                const sent = navigator.sendBeacon(
+                    "/api/media/cleanup-session",
+                    new Blob([payload], { type: "application/json" })
+                );
+                if (sent) return;
+            }
+            fetch("/api/media/cleanup-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload,
+                keepalive: true
+            }).catch(() => {});
+        } catch {
+            // ignore cleanup errors
+        }
+    }
+
+    function cleanupUnusedSessionKeysAfterSave(savedJson: string) {
+        if (sessionUploadedKeys.size === 0) return;
+        const allUploaded = Array.from(sessionUploadedKeys);
+        sessionUploadedKeys.clear();
+        const unused = allUploaded.filter((key) => {
+            const encodedKey = encodeURI(key);
+            if (savedJson.includes(key) || savedJson.includes(encodedKey)) return false;
+            const match = key.match(/^posts\/([^/]+)\/(desktop|mobile|thumbnail|original)\/(.+)$/);
+            if (match) {
+                const [, s, , file] = match;
+                const siblings = ['desktop', 'mobile', 'thumbnail', 'original'].map(
+                    (variant) => `posts/${s}/${variant}/${file}`
+                );
+                if (siblings.some((sib) => savedJson.includes(sib) || savedJson.includes(encodeURI(sib)))) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        sendCleanupSessionKeys(unused);
+    }
+
     beforeNavigate(() => {
         flushUnsavedUploadedKeys();
     });
@@ -309,11 +353,12 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
             }
         }
 
+        const submittedJson = groupDataJson;
         isSubmitting = true;
-        formData.set("groupData", groupDataJson);
+        formData.set("groupData", submittedJson);
         return async ({ result, update }) => {
             if (result.type === 'redirect' || result.type === 'success') {
-                sessionUploadedKeys.clear();
+                cleanupUnusedSessionKeysAfterSave(submittedJson);
             }
             isSubmitting = false;
             if (result.type === 'failure') {

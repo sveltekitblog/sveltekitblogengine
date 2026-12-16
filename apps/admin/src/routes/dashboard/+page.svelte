@@ -2262,6 +2262,15 @@
         border-bottom: 1px solid #f1f5f9;
         color: #334155;
     }
+    .detail-table th.right,
+    .detail-table td.right {
+        text-align: right;
+        white-space: nowrap;
+    }
+    .detail-table th.center,
+    .detail-table td.center {
+        text-align: center;
+    }
     .detail-table tr:last-child td {
         border-bottom: none;
     }
