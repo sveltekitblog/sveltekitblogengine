@@ -28,7 +28,7 @@
     import { extractContentImageUrls } from "$lib/utils/carouselHtml";
     import { hydratePreviewCarousels } from "$lib/utils/carouselPreview";
     import "$lib/styles/carousel-preview.css";
-    import { utcIsoToZonedLocalInput, zonedLocalInputToUtcIso, extractHubPlainText, HUB_MIN_CONTENT_LENGTH } from "@blog/shared";
+    import { utcIsoToZonedLocalInput, zonedLocalInputToUtcIso, extractHubPlainText, HUB_MIN_CONTENT_LENGTH, parseTagInput } from "@blog/shared";
 
     let { data } = $props();
 
@@ -287,7 +287,7 @@
             if (item.contentType === 'markdown' && item.contentMarkdown) {
                 const parts = item.contentMarkdown.split(/^---\s*$/m);
                 const body = parts.length >= 3 ? parts.slice(2).join("---").trim() : item.contentMarkdown.trim();
-                const cleanTags = item.tags ? `[${item.tags.split(",").map((t: string) => t.trim()).filter(Boolean).join(", ")}]` : "[]";
+                const cleanTags = item.tags ? `[${parseTagInput(item.tags).join(", ")}]` : "[]";
                 const header = `---
 title: "${item.title || ''}"
 slug: "${item.slug || ''}"

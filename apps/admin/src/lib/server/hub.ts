@@ -16,7 +16,7 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
-import { extractHubPlainText, isValidHubCategory } from '@blog/shared';
+import { extractHubPlainText, isValidHubCategory, parseTagInput } from '@blog/shared';
 
 export const DEFAULT_HUB_INGEST_URL = 'https://hub.sveltekitblog.com/api/v1/posts/ingest';
 
@@ -168,13 +168,13 @@ export async function publishPostToHub(post: PostSyncData, db: D1Database): Prom
 
         let parsedTags: string[] = [];
         if (Array.isArray(post.tags)) {
-            parsedTags = post.tags;
+            parsedTags = parseTagInput(post.tags);
         } else if (typeof post.tags === 'string' && post.tags.trim()) {
             try {
                 const p = JSON.parse(post.tags);
-                parsedTags = Array.isArray(p) ? p : post.tags.split(',').map(t => t.trim());
+                parsedTags = Array.isArray(p) ? parseTagInput(p) : parseTagInput(post.tags);
             } catch {
-                parsedTags = post.tags.split(',').map(t => t.trim()).filter(Boolean);
+                parsedTags = parseTagInput(post.tags);
             }
         }
 

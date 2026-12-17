@@ -410,7 +410,11 @@ export class BlogDB {
         });
     }
 
-    async incrementViewCount(slug: string, lang: string = 'ko', ip?: string) {
+    async incrementViewCount(
+        slug: string,
+        lang: string = 'ko',
+        waitUntil?: (promise: Promise<unknown>) => void
+    ) {
         // Find post ID by slug and lang first
         const post = await this.db.query.posts.findFirst({
             where: and(eq(schema.posts.slug, slug), eq(schema.posts.lang, lang)),
@@ -419,7 +423,7 @@ export class BlogDB {
 
         if (!post) return;
 
-        await recordView(this.blogD1, this.userD1, post.id, post.lang || lang);
+        await recordView(this.blogD1, this.userD1, post.id, post.lang || lang, waitUntil);
     }
 
     async getViewCount(slug: string, lang: string = 'ko'): Promise<number> {

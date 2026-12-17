@@ -34,7 +34,7 @@ function getCookieKey(slug: string, lang: string): string {
     return `skbe_v_${(hash >>> 0).toString(36)}`;
 }
 
-export const POST: RequestHandler = async ({ request, cookies, locals }) => {
+export const POST: RequestHandler = async ({ request, cookies, locals, platform }) => {
     const dbDefaultLang = locals.dbDefaultLang || 'ko';
     const { slug, lang = dbDefaultLang } = await request.json() as { slug: string, lang?: string };
     const db = locals.db;
@@ -55,7 +55,10 @@ export const POST: RequestHandler = async ({ request, cookies, locals }) => {
     }
 
     try {
-        await db.incrementViewCount(slug, lang);
+        const waitUntil = platform?.context?.waitUntil
+            ? platform.context.waitUntil.bind(platform.context)
+            : undefined;
+        await db.incrementViewCount(slug, lang, waitUntil);
         cookies.set(cookieName, now.toString(), {
             path: '/',
             httpOnly: true,

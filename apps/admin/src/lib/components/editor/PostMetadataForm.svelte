@@ -211,13 +211,13 @@
 
     <div class="form-row" style="grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 0;">
         <div class="form-group" style="margin-bottom: 0;">
-            <label for="tags">{t('admin.posts.form.tags', { default: '태그 (쉼표로 구분)' })}</label>
+            <label for="tags">{t('admin.posts.form.tags', { default: '태그 (쉼표 또는 #으로 구분)' })}</label>
             <input
                 type="text"
                 id="tags"
                 name="tags"
                 bind:value={tags}
-                placeholder={t('admin.posts.form.tags_placeholder', { default: '예: Svelte, Web, 개발' })}
+                placeholder={t('admin.posts.form.tags_placeholder', { default: '예: Svelte, Web, 개발 또는 #Svelte #Web #개발' })}
             />
         </div>
         <div class="form-group" style="margin-bottom: 0;">

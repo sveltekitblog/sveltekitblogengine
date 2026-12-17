@@ -289,4 +289,35 @@ export async function syncNextScheduledAt(db: any): Promise<string | null> {
     }
 }
 
+/**
+ * Parses a tag input (array or string separated by commas and/or `#` prefixes)
+ * into a deduplicated list of trimmed non-empty tag names.
+ */
+export function parseTagInput(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+        return Array.from(new Set(raw.map((t) => String(t ?? '').trim()).filter(Boolean)));
+    }
+    if (typeof raw !== 'string') return [];
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+
+    const out: string[] = [];
+    for (const seg of trimmed.split(',')) {
+        const s = seg.trim();
+        if (!s) continue;
+        if (s.startsWith('#') || /\s+#/.test(s)) {
+            const parts = s.startsWith('#')
+                ? s.split(/\s*#+\s*/)
+                : s.split(/(?:^|\s+)#+/);
+            for (const p of parts) {
+                const clean = p.trim();
+                if (clean) out.push(clean);
+            }
+        } else {
+            out.push(s);
+        }
+    }
+    return Array.from(new Set(out));
+}
+
 export * from './snapshot';

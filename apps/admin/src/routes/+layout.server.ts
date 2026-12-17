@@ -51,29 +51,49 @@ function buildUiDictionaryOverrides(rawDict: Record<string, any>): Record<string
     return overrides;
 }
 
-export const load: LayoutServerLoad = async ({ locals }) => {
+export const load: LayoutServerLoad = async ({ locals, platform }) => {
     const db = locals.blogDb;
     let ui_dictionary: Record<string, any> = {};
     let languages: any[] = [];
     let dbDefaultLang = 'ko';
     let timezone = 'Asia/Seoul';
+    let site_title: any = '';
+    let d1Colo = '';
 
     if (db) {
         try {
             const layoutMeta = await getOrSetAdminCache('admin:layout_meta', 120, async () => {
-                const [{ results: settingsResults }, { results: langResults }] = await Promise.all([
-                    db.prepare("SELECT key, value FROM blog_settings WHERE key IN ('ui_dictionary', 'timezone')").all(),
+                const [settingsRes, langRes] = await Promise.all([
+                    db.prepare("SELECT key, value FROM blog_settings WHERE key IN ('ui_dictionary', 'timezone', 'site_title')").all(),
                     db.prepare("SELECT * FROM languages ORDER BY sort_order ASC, code ASC").all()
                 ]);
 
+                const settingsResults = settingsRes?.results;
+                const langResults = langRes?.results;
+                const resolvedD1Colo = String(
+                    (settingsRes as any)?.meta?.served_by_colo ||
+                    (settingsRes as any)?.meta?.served_by_region ||
+                    ''
+                ).trim().toUpperCase();
+
                 let parsedDict: Record<string, any> = {};
                 let resolvedTimezone = 'Asia/Seoul';
+                let resolvedSiteTitle: any = '';
                 for (const row of (settingsResults || []) as any[]) {
                     if (row.key === 'ui_dictionary' && row.value) {
                         const fullDict = JSON.parse(row.value as string);
                         parsedDict = buildUiDictionaryOverrides(fullDict);
                     } else if (row.key === 'timezone' && row.value && String(row.value).trim()) {
                         resolvedTimezone = String(row.value).trim();
+                    } else if (row.key === 'site_title' && row.value !== undefined && row.value !== null) {
+                        const rawVal = String(row.value).trim();
+                        if (rawVal) {
+                            try {
+                                resolvedSiteTitle = JSON.parse(rawVal);
+                            } catch {
+                                resolvedSiteTitle = rawVal;
+                            }
+                        }
                     }
                 }
 
@@ -85,7 +105,9 @@ export const load: LayoutServerLoad = async ({ locals }) => {
                     ui_dictionary: parsedDict,
                     languages: langs,
                     dbDefaultLang: defaultLang,
-                    timezone: resolvedTimezone
+                    timezone: resolvedTimezone,
+                    site_title: resolvedSiteTitle,
+                    d1Colo: resolvedD1Colo
                 };
             });
 
@@ -93,16 +115,28 @@ export const load: LayoutServerLoad = async ({ locals }) => {
             languages = [...layoutMeta.languages];
             dbDefaultLang = layoutMeta.dbDefaultLang;
             timezone = layoutMeta.timezone;
+            site_title =
+                layoutMeta.site_title && typeof layoutMeta.site_title === 'object' && !Array.isArray(layoutMeta.site_title)
+                    ? { ...layoutMeta.site_title }
+                    : (layoutMeta.site_title || '');
+            d1Colo = layoutMeta.d1Colo || '';
         } catch (e) {
             console.error('Failed to load ui_dictionary/languages in global layout:', e);
         }
     }
+
+    const edgeColo = String((platform as any)?.cf?.colo || '').trim().toUpperCase();
 
     return {
         ui_dictionary,
         languages,
         dbDefaultLang,
         timezone,
+        site_title,
+        region: {
+            edge: edgeColo,
+            db: d1Colo
+        },
         isDashboardOnly: locals.isDashboardOnly || false,
         i18n: {
             lang: dbDefaultLang,

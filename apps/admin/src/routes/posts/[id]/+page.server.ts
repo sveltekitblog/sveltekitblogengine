@@ -20,7 +20,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { parseMarkdown } from '$lib/utils/markdown';
 import { processContentHtml } from '$lib/utils/contentProcessor';
 import { escapeHtmlAttr, resolveFeaturedImage, unescapeHtmlAttr } from '$lib/utils/carouselHtml';
-import { isValidHubCategory, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
+import { isValidHubCategory, parseTagInput, syncCategoryPostCounts, syncNextScheduledAt, zonedLocalInputToUtcIso } from '@blog/shared';
 
 // Helper: Extract first image src or YouTube thumbnail from HTML content
 function extractFirstImageSrc(html: string): string | undefined {
@@ -197,7 +197,7 @@ export const actions: Actions = {
                 const type = item.type || 'post';
                 const author_id = item.authorId || item.author_id || defaultAuthorId;
                 const lang = item.lang || 'ko';
-                const tagsJson = Array.isArray(item.tags) ? JSON.stringify(item.tags) : JSON.stringify(item.tags ? item.tags.split(',').map((t:string)=>t.trim()) : []);
+                const tagsJson = JSON.stringify(parseTagInput(item.tags));
                 const featured_image = resolveFeaturedImage(item.featuredImage ?? item.featured_image, content, extractFirstImageSrc(content));
                 const thumbnail_fit = item.thumbnailFit || item.thumbnail_fit || 'cover';
                 const groupId = item.translation_group_id;

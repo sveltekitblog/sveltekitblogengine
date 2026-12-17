@@ -47,6 +47,38 @@
     const isDashboardOnly = $derived(data?.isDashboardOnly || false);
     const isDesignEditor = $derived($page.url.pathname.startsWith("/design-editor"));
 
+    const siteBrandTitle = $derived.by(() => {
+        const raw = data?.site_title;
+        let resolved = '';
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+            const currentLang = adminLang.value;
+            const defaultLang = data?.dbDefaultLang || 'ko';
+            const candidate =
+                raw[currentLang] ||
+                raw[defaultLang] ||
+                raw['ko'] ||
+                Object.values(raw).find((v: any) => typeof v === 'string' && v.trim() !== '');
+            resolved = typeof candidate === 'string' ? candidate.trim() : '';
+        } else if (typeof raw === 'string') {
+            resolved = raw.trim();
+        }
+        return resolved || 'SKBE';
+    });
+
+    const regionInfo = $derived.by(() => {
+        const edge = String(data?.region?.edge || '').trim().toUpperCase();
+        const db = String(data?.region?.db || '').trim().toUpperCase();
+        if (edge && db) {
+            return {
+                label: edge === db ? edge : `${edge}→${db}`,
+                tooltip: `Edge: ${edge} / DB: ${db}`
+            };
+        }
+        if (edge) return { label: edge, tooltip: `Edge: ${edge}` };
+        if (db) return { label: db, tooltip: `DB: ${db}` };
+        return { label: '', tooltip: '' };
+    });
+
     $effect(() => {
         sidebarState.syncRoute($page.url.pathname);
     });
@@ -69,6 +101,10 @@
         }
     }
 </script>
+
+<svelte:head>
+    <title>{$page.url.pathname.startsWith("/dashboard/login") ? `${t('admin.dashboard.login.title')} - ${siteBrandTitle}` : `${siteBrandTitle} Admin`}</title>
+</svelte:head>
 
 <div
     class="admin-layout"
@@ -126,7 +162,7 @@
                 <div class="brand-group">
                     <img src="/favicon.svg" alt="SKBE" width="28" height="28" class="brand-mark" />
                     {#if !sidebarState.collapsed}
-                        <span class="brand-title">SKBE Admin</span>
+                        <span class="brand-title" title="{siteBrandTitle} Admin">{siteBrandTitle} Admin</span>
                     {/if}
                 </div>
                 <button
@@ -237,18 +273,23 @@
                         </select>
                     </div>
                 {/if}
-                <div class="theme-dots" class:vertical={sidebarState.collapsed} role="group" aria-label="Admin theme">
-                    {#each ADMIN_THEMES as themeOpt}
-                        <button
-                            type="button"
-                            class="theme-dot"
-                            class:selected={adminTheme.value === themeOpt.id}
-                            style="background: {themeOpt.dotBg}; border-color: {themeOpt.dotBorder};"
-                            onclick={() => (adminTheme.value = themeOpt.id)}
-                            title={themeOpt.name}
-                            aria-label={themeOpt.name}
-                        ></button>
-                    {/each}
+                <div class="footer-bottom-row" class:collapsed={sidebarState.collapsed}>
+                    <div class="theme-dots" class:vertical={sidebarState.collapsed} role="group" aria-label="Admin theme">
+                        {#each ADMIN_THEMES as themeOpt}
+                            <button
+                                type="button"
+                                class="theme-dot"
+                                class:selected={adminTheme.value === themeOpt.id}
+                                style="background: {themeOpt.dotBg}; border-color: {themeOpt.dotBorder};"
+                                onclick={() => (adminTheme.value = themeOpt.id)}
+                                title={themeOpt.name}
+                                aria-label={themeOpt.name}
+                            ></button>
+                        {/each}
+                    </div>
+                    {#if !sidebarState.collapsed && regionInfo.label}
+                        <span class="region-badge" title={regionInfo.tooltip}>{regionInfo.label}</span>
+                    {/if}
                 </div>
             </div>
         </nav>
@@ -495,6 +536,28 @@
     }
     .theme-dot.selected {
         box-shadow: 0 0 0 2px var(--adm-sidebar-bg, #F3F1EC), 0 0 0 3.5px var(--adm-accent, #18181B);
+    }
+    .footer-bottom-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.45rem;
+    }
+    .footer-bottom-row.collapsed {
+        justify-content: center;
+    }
+    .region-badge {
+        font-size: 0.68rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        color: var(--adm-sidebar-text, #57534E);
+        background: var(--adm-sidebar-hover, #EAE7DF);
+        border: 1px solid var(--adm-sidebar-border, #E5E2DA);
+        border-radius: 5px;
+        padding: 0.12rem 0.4rem;
+        line-height: 1.25;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     .content {
         flex: 1;
