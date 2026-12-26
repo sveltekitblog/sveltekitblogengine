@@ -19,12 +19,37 @@
     import { enhance, deserialize } from "$app/forms";
     import type { PageData } from "./$types";
     import { invalidateAll } from "$app/navigation";
-    import { FileText, Edit2, Trash2, Plus, Eye, Calendar, Tag, RotateCw, Folder, File, Clock, HelpCircle, Search, ArrowUpDown, FolderEdit, EyeOff, Send, X } from "lucide-svelte";
+    import { FileText, Edit2, Trash2, Plus, Eye, Calendar, Tag, RotateCw, Folder, File, Clock, HelpCircle, Search, ArrowUpDown, FolderEdit, EyeOff, Send, X, Share2 } from "lucide-svelte";
     import { t } from "$lib/i18n.svelte";
+    import SocialShareModal from "$lib/components/SocialShareModal.svelte";
 
     let { data } = $props<{ data: PageData }>();
 
     let deleteConfirmPost: any = $state(null);
+    let shareModalOpen = $state(false);
+    let shareLoading = $state(false);
+    let shareError = $state("");
+    let shareData = $state<{ post: any; siteUrl: string; defaultLang: string } | null>(null);
+
+    async function openShareModal(postId: string) {
+        shareModalOpen = true;
+        shareLoading = true;
+        shareError = "";
+        shareData = null;
+        try {
+            const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/share-snippet`);
+            const payload = await res.json();
+            if (!res.ok || !payload?.post) {
+                shareError = payload?.error || t('admin.posts.share_load_error', { default: '포스트 정보를 불러오지 못했습니다.' });
+            } else {
+                shareData = payload;
+            }
+        } catch {
+            shareError = t('admin.posts.share_load_error', { default: '포스트 정보를 불러오지 못했습니다.' });
+        } finally {
+            shareLoading = false;
+        }
+    }
 
     // 서버 전달 데이터 기반 반응형 상태 (브라우저 캐시 완전 배제)
     let cachedPosts = $derived(data.posts || []);
@@ -901,6 +926,16 @@
                         </td>
                         <td>
                             <div class="actions">
+                                {#if post.type !== 'page' && post.status === 'published'}
+                                    <button
+                                        type="button"
+                                        class="btn-edit"
+                                        onclick={() => openShareModal(post.id)}
+                                        title={t('admin.posts.share_btn', { default: 'SNS 공유' })}
+                                    >
+                                        <Share2 size={16}/>
+                                    </button>
+                                {/if}
                                 <a href="/posts/{post.id}" class="btn-edit" title={t('admin.posts.action_edit', { default: "수정" })}><Edit2 size={16}/></a>
                                 <button
                                     type="button"
@@ -935,6 +970,17 @@
         </div>
     {/if}
 </div>
+
+<!-- SNS 공유 포맷 모달 -->
+<SocialShareModal
+    open={shareModalOpen}
+    loading={shareLoading}
+    errorMessage={shareError}
+    post={shareData?.post ?? null}
+    siteUrl={shareData?.siteUrl ?? ''}
+    defaultLang={shareData?.defaultLang ?? 'ko'}
+    onClose={() => { shareModalOpen = false; }}
+/>
 
 <!-- 삭제 확인 모달 -->
 {#if deleteConfirmPost}

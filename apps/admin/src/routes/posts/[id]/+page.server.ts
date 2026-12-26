@@ -86,8 +86,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
         const groupId = (currentPost.translation_group_id as string) || currentPost.id;
 
-        // 2 & 3. Fetch translation group posts, languages, and categories in parallel
-        const [{ results: posts }, { results: languages }, { results: categories }] = await Promise.all([
+        // 2 & 3. Fetch translation group posts, languages, categories, and siteUrl in parallel
+        const [{ results: posts }, { results: languages }, { results: categories }, siteUrlRow] = await Promise.all([
             db.prepare(`
                 SELECT p.*, c.name as category_name
                 FROM posts p
@@ -95,7 +95,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
                 WHERE p.translation_group_id = ?
             `).bind(groupId).all(),
             db.prepare('SELECT * FROM languages ORDER BY sort_order ASC, code ASC').all(),
-            db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all()
+            db.prepare('SELECT slug, name, lang FROM categories ORDER BY name ASC').all(),
+            db.prepare("SELECT value FROM blog_settings WHERE key = 'siteUrl'").first().catch(() => null)
         ]);
 
         // 4. Strip figure wrappers from post content for editor parsing compatibility
@@ -110,7 +111,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
             posts: parsedPosts, 
             groupId,
             languages: languages || [],
-            categories: categories || []
+            categories: categories || [],
+            siteUrl: (siteUrlRow as any)?.value || ''
         };
     } catch (err) {
         console.error('Failed to load post translations:', err);

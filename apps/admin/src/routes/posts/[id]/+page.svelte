@@ -20,7 +20,9 @@
     import { enhance } from "$app/forms";
     import { beforeNavigate } from "$app/navigation";
     import { page } from "$app/stores";
+    import { Share2 } from "lucide-svelte";
     import PostMetadataForm from "$lib/components/editor/PostMetadataForm.svelte";
+    import SocialShareModal from "$lib/components/SocialShareModal.svelte";
     import TiptapEditor from "$lib/components/editor/TiptapEditor.svelte";
     import MarkdownEditor from "$lib/components/editor/MarkdownEditor.svelte";
     import type { SubmitFunction } from "./$types";
@@ -36,6 +38,7 @@
     type EditorMode = "visual" | "html" | "preview";
     let hubNotice = $state<{ hubResults: any[] } | null>(null);
     let formEl = $state<HTMLFormElement | null>(null);
+    let shareModalOpen = $state(false);
     const TIPTAP_SAFE_STYLE_PROPS = new Set(["color", "background-color", "font-size", "text-align"]);
     function hasUnsupportedCustomHtml(html: string): boolean {
         if (!html) return false;
@@ -87,6 +90,23 @@
         if (!curr) return [];
         const raw = curr.contentType === "markdown" ? (curr.contentMarkdown || "") : (curr.content || "");
         return extractContentImageUrls(raw, curr.contentType || "html");
+    });
+
+    let activeSharePost = $derived.by(() => {
+        const curr = translationsData[activeLang];
+        if (!curr) return null;
+        return {
+            title: curr.title || '',
+            slug: curr.slug || '',
+            excerpt: curr.excerpt || '',
+            content: curr.contentType === 'markdown' ? (curr.contentMarkdown || '') : (curr.content || ''),
+            contentType: curr.contentType || 'html',
+            categorySlug: curr.category || '',
+            type: curr.type || 'post',
+            status: curr.status || 'draft',
+            tags: curr.tags || '',
+            lang: curr.lang || activeLang || defaultLang
+        };
     });
 
     // Initialize data from posts group
@@ -429,7 +449,14 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
 <div class="write-container">
     <div class="header">
         <h1>{t('admin.posts.write.edit_title', { default: '글 수정 (다국어 묶음)' })}</h1>
-        <a href="/posts" class="btn-secondary">{t('admin.posts.write.back', { default: '← 목록으로' })}</a>
+        <div class="header-actions">
+            {#if activeSharePost && activeSharePost.type !== 'page' && activeSharePost.title.trim() && activeSharePost.slug.trim()}
+                <button type="button" class="btn-secondary btn-share-header" onclick={() => { shareModalOpen = true; }}>
+                    <Share2 size={15} /> {t('admin.posts.share_btn', { default: 'SNS 공유' })}
+                </button>
+            {/if}
+            <a href="/posts" class="btn-secondary">{t('admin.posts.write.back', { default: '← 목록으로' })}</a>
+        </div>
     </div>
 
     {#if hubNotice}
@@ -795,6 +822,14 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
     {/if}
 </div>
 
+<SocialShareModal
+    open={shareModalOpen}
+    post={activeSharePost}
+    siteUrl={(data as any).siteUrl || ''}
+    defaultLang={defaultLang}
+    onClose={() => { shareModalOpen = false; }}
+/>
+
 <style>
     .write-container {
         max-width: 1200px;
@@ -806,6 +841,14 @@ thumbnailFit: "${item.thumbnailFit || 'cover'}"
         justify-content: space-between;
         align-items: center;
         margin-bottom: 1.5rem;
+    }
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .btn-share-header {
+        cursor: pointer;
     }
     .btn-secondary {
         display: flex;

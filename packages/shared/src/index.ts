@@ -22,4 +22,5 @@ export * from './social-providers';
 export * from './version';
 export * from './hub';
 export * from './design-preset';
+export * from './social-share';
 

@@ -1720,7 +1720,30 @@ authorId: "admin"
     "admin.posts.form.featured_image_auto_hint": { "ko": "선택하지 않으면 본문의 첫 번째 이미지가 자동 노출됩니다.", "en": "Defaults to the first image in the post if not selected.", "ja": "未選択の場合は本文の最初の画像が自動表示されます。" },
     "admin.posts.form.featured_image_reset": { "ko": "자동(첫 번째)으로 복귀", "en": "Reset to Auto (First)", "ja": "自動（1枚目）に戻す" },
     "admin.posts.form.featured_badge": { "ko": "대표", "en": "Cover", "ja": "代表" },
-    "admin.posts.form.featured_badge_auto": { "ko": "자동", "en": "Auto", "ja": "自動" }
+    "admin.posts.form.featured_badge_auto": { "ko": "자동", "en": "Auto", "ja": "自動" },
+    "admin.posts.share_btn": { "ko": "SNS 공유", "en": "Share SNS", "ja": "SNS共有" },
+    "admin.posts.share_modal_title": { "ko": "SNS 공유 포맷 생성", "en": "SNS Share Formatter", "ja": "SNS共有フォーマット作成" },
+    "admin.posts.share_modal_subtitle": { "ko": "별도 API 설정 없이 플랫폼별 글자 수에 맞춘 문구를 복사하거나 공유 창을 바로 열 수 있습니다.", "en": "Copy platform-formatted text or open the official share composer directly without any API setup.", "ja": "API設定なしで各SNSの文字数に合わせた文面をコピーしたり、投稿画面を直接開いたりできます。" },
+    "admin.posts.share_tab_general": { "ko": "일반 복사", "en": "General Copy", "ja": "汎用コピー" },
+    "admin.posts.share_opt_excerpt": { "ko": "요약 포함", "en": "Include summary", "ja": "要約を含める" },
+    "admin.posts.share_opt_tags": { "ko": "해시태그 포함", "en": "Include hashtags", "ja": "ハッシュタグを含める" },
+    "admin.posts.share_reset": { "ko": "포맷 초기화", "en": "Reset format", "ja": "フォーマットを戻す" },
+    "admin.posts.share_url_label": { "ko": "공유 링크 (원문 URL)", "en": "Post URL", "ja": "記事URL" },
+    "admin.posts.share_url_missing": { "ko": "사이트 URL(siteUrl)이 설정되지 않아 원문 링크를 생성할 수 없습니다. 사이트 설정에서 siteUrl을 입력해 주세요.", "en": "Site URL (siteUrl) is not configured. Please set siteUrl in Site Settings to generate the post link.", "ja": "サイトURL(siteUrl)が未設定のため記事リンクを生成できません。サイト設定でsiteUrlを入力してください。" },
+    "admin.posts.share_draft_warning": { "ko": "아직 공개되지 않은 글({status})입니다. 공개 후 공유해야 외부에서 링크 카드와 본문이 정상 노출됩니다.", "en": "This post is not published yet ({status}). Publish it first so external link previews and content load properly.", "ja": "まだ公開されていない記事（{status}）です。公開後に共有すると外部プレビューと本文が正常に表示されます。" },
+    "admin.posts.share_copy_text": { "ko": "텍스트 복사", "en": "Copy Text", "ja": "テキストをコピー" },
+    "admin.posts.share_copy_url": { "ko": "링크만 복사", "en": "Copy URL", "ja": "URLのみコピー" },
+    "admin.posts.share_copied": { "ko": "복사됨!", "en": "Copied!", "ja": "コピーしました" },
+    "admin.posts.share_open_threads": { "ko": "Threads에서 열기", "en": "Open in Threads", "ja": "Threadsで開く" },
+    "admin.posts.share_open_x": { "ko": "X에서 열기", "en": "Open in X", "ja": "Xで開く" },
+    "admin.posts.share_open_bluesky": { "ko": "Bluesky에서 열기", "en": "Open in Bluesky", "ja": "Blueskyで開く" },
+    "admin.posts.share_open_facebook": { "ko": "본문 복사 후 Facebook 열기", "en": "Copy & Open Facebook", "ja": "本文をコピーしてFacebookを開く" },
+    "admin.posts.share_facebook_hint": { "ko": "Facebook 정책상 공유 창에 본문을 자동 입력할 수 없습니다. 버튼을 누르면 위 본문이 자동 복사되니 공유 창에 붙여넣기(Ctrl+V)하세요.", "en": "Facebook does not allow pre-filling post text via URL. Clicking the button copies the text above so you can paste it (Ctrl+V) in the dialog.", "ja": "Facebookの仕様上、共有画面に本文を自動入力できません。ボタンを押すと上の本文が自動コピーされるため、投稿画面に貼り付け(Ctrl+V)てください。" },
+    "admin.posts.share_general_hint": { "ko": "카카오톡, 디스코드, 슬랙, 링크드인, 커뮤니티 등에 바로 붙여넣기 할 수 있는 완결형 포맷입니다.", "en": "Ready-to-paste format including the link for LinkedIn, Discord, Slack, messengers, and communities.", "ja": "LinkedIn、Discord、Slack、メッセンジャー、コミュニティなどにそのまま貼り付けられる汎用フォーマットです。" },
+    "admin.posts.share_x_weight_hint": { "ko": "X 기준 가중치 (한글/일문 2자, 영문 1자, URL 23자 환산)", "en": "X weighted count (CJK/emoji 2, ASCII 1, URL 23)", "ja": "X基準の重み計算（日本語/韓国語 2、英数字 1、URL 23換算）" },
+    "admin.posts.share_over_limit": { "ko": "권장 글자 수를 초과했습니다. 공유 전 문구를 줄여 주세요.", "en": "Exceeds the recommended character limit. Please shorten the text before posting.", "ja": "推奨文字数を超えています。投稿前に文面を短くしてください。" },
+    "admin.posts.share_loading": { "ko": "공유 포맷을 불러오는 중...", "en": "Loading share format...", "ja": "共有フォーマットを読み込み中..." },
+    "admin.posts.share_load_error": { "ko": "포스트 정보를 불러오지 못했습니다.", "en": "Failed to load post data.", "ja": "記事データの読み込みに失敗しました。" }
 
 };
 
