@@ -103,7 +103,7 @@
 </script>
 
 <svelte:head>
-    <title>{$page.url.pathname.startsWith("/dashboard/login") ? `${t('admin.dashboard.login.title')} - ${siteBrandTitle}` : `${siteBrandTitle} Admin`}</title>
+    <title>{$page.url.pathname.startsWith("/dashboard/login") ? `${t('admin.dashboard.login.title')} - ${siteBrandTitle}` : (isDashboardOnly ? siteBrandTitle : `${siteBrandTitle} Admin`)}</title>
 </svelte:head>
 
 <div
@@ -125,7 +125,7 @@
         <header class="mobile-dash-header">
             <div class="mobile-dash-brand">
                 <img src="/favicon.svg" alt="" width="22" height="22" class="mobile-dash-logo" />
-                <span class="mobile-dash-title">{t('admin.dashboard.mobile_header_title')}</span>
+                <span class="mobile-dash-title" title={siteBrandTitle}>{siteBrandTitle}</span>
                 <select bind:value={adminLang.value} class="admin-lang-select mobile-lang">
                     <option value="ko">KO</option>
                     <option value="en">EN</option>
@@ -625,6 +625,8 @@
         display: flex;
         align-items: center;
         gap: 0.6rem;
+        min-width: 0;
+        flex: 1;
     }
 
     .mobile-dash-logo {
@@ -640,6 +642,9 @@
         font-size: 1.05rem;
         color: var(--dash-text-main);
         letter-spacing: -0.02em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .mobile-lang {
@@ -655,6 +660,7 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        flex-shrink: 0;
     }
 
     .mobile-theme-toggle {
