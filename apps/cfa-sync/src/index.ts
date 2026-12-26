@@ -26,43 +26,39 @@ interface DailySnapshot {
 const DETAIL_NAMES: DetailName[] = ['pages', 'referrers', 'countries', 'devices', 'browsers', 'os', 'hosts'];
 const DETAIL_LIMIT = 10_000;
 
-/** 여러 날짜 범위를 단 1개의 GraphQL Alias 쿼리로 결합하는 쿼리 빌더 */
-function buildMultiDayRumQuery(dates: string[], filterHost: string | null): string {
+/** 하루(1일) 범위의 8개 RUM 차원을 조회하는 단일 GraphQL 쿼리 빌더 */
+function buildSingleDayRumQuery(filterHost: string | null): string {
   const hostDecl = filterHost ? ', $requestHost: String!' : '';
   const hostFilter = filterHost ? ', requestHost: $requestHost' : '';
-  const variableDecls = dates.map((_, i) => `$from_${i}: Time!, $to_${i}: Time!`).join(', ');
-  const fragments = dates.map((_, i) => `
-    day_${i}_traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: 100) {
-      count sum { visits } avg { sampleInterval }
-    }
-    day_${i}_pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { requestPath }
-    }
-    day_${i}_referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { refererHost }
-    }
-    day_${i}_countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { countryName }
-    }
-    day_${i}_devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { deviceType }
-    }
-    day_${i}_browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { userAgentBrowser }
-    }
-    day_${i}_os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { userAgentOS }
-    }
-    day_${i}_hosts: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from_${i}, datetime_leq: $to_${i}}, limit: ${DETAIL_LIMIT}) {
-      count sum { visits } avg { sampleInterval } dimensions { requestHost }
-    }
-  `).join('\n');
 
   return `
-query GetMultiDayRum($accountTag: String!, $siteTag: String!${hostDecl}, ${variableDecls}) {
+query GetSingleDayRum($accountTag: String!, $siteTag: String!${hostDecl}, $from: Time!, $to: Time!) {
   viewer {
     accounts(filter: {accountTag: $accountTag}) {
-      ${fragments}
+      traffic: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: 100) {
+        count sum { visits } avg { sampleInterval }
+      }
+      pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { requestPath }
+      }
+      referrers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { refererHost }
+      }
+      countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { countryName }
+      }
+      devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { deviceType }
+      }
+      browsers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { userAgentBrowser }
+      }
+      os: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { userAgentOS }
+      }
+      hosts: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $siteTag${hostFilter}, datetime_geq: $from, datetime_leq: $to}, limit: ${DETAIL_LIMIT}) {
+        count sum { visits } avg { sampleInterval } dimensions { requestHost }
+      }
     }
   }
 }`;
@@ -224,25 +220,28 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function fetchMultiDaySnapshots(
+const DIMENSION_KEY: Record<DetailName, string> = {
+  pages: 'requestPath', referrers: 'refererHost', countries: 'countryName',
+  devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS',
+  hosts: 'requestHost'
+};
+
+async function fetchSingleDaySnapshot(
   env: Env,
-  dates: string[],
+  dateStr: string,
   timeZone: string,
   filterHost: string | null
-): Promise<DailySnapshot[]> {
-  if (dates.length === 0) return [];
-  const query = buildMultiDayRumQuery(dates, filterHost);
+): Promise<DailySnapshot> {
+  const query = buildSingleDayRumQuery(filterHost);
+  const range = getSiteDayRangeUtc(dateStr, timeZone);
   const variables: Record<string, string> = {
     accountTag: env.CF_ACCOUNT_ID,
-    siteTag: env.CF_WEB_ANALYTICS_SITE_TAG
+    siteTag: env.CF_WEB_ANALYTICS_SITE_TAG,
+    from: range.from,
+    to: range.to
   };
   if (filterHost) {
     variables.requestHost = filterHost;
-  }
-  for (let i = 0; i < dates.length; i++) {
-    const range = getSiteDayRangeUtc(dates[i], timeZone);
-    variables[`from_${i}`] = range.from;
-    variables[`to_${i}`] = range.to;
   }
 
   const data = await withRetry(async () => {
@@ -280,73 +279,65 @@ async function fetchMultiDaySnapshots(
       throw new Error('CFA returned no account data');
     }
 
-    // 요청한 모든 날짜·차원 alias가 실제 배열로 반환되었는지 프로토콜 구조 검증 (null/undefined 누락 차단)
-    for (let i = 0; i < dates.length; i++) {
-      if (!Array.isArray(accountData[`day_${i}_traffic`])) {
-        throw new Error(`CFA response missing array field: day_${i}_traffic`);
-      }
-      for (const name of DETAIL_NAMES) {
-        if (!Array.isArray(accountData[`day_${i}_${name}`])) {
-          throw new Error(`CFA response missing array field: day_${i}_${name}`);
-        }
+    if (!Array.isArray(accountData.traffic)) {
+      throw new Error(`CFA response missing array field: traffic (${dateStr})`);
+    }
+    for (const name of DETAIL_NAMES) {
+      if (!Array.isArray(accountData[name])) {
+        throw new Error(`CFA response missing array field: ${name} (${dateStr})`);
       }
     }
 
     return accountData;
   });
 
-  const dimensionKey: Record<DetailName, string> = {
-    pages: 'requestPath', referrers: 'refererHost', countries: 'countryName',
-    devices: 'deviceType', browsers: 'userAgentBrowser', os: 'userAgentOS',
-    hosts: 'requestHost'
+  const snapshot: DailySnapshot = {
+    date: dateStr,
+    pageViews: 0,
+    visitors: 0,
+    details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [], hosts: [] },
+    sampleInterval: 1,
+    isExact: true
   };
 
-  const snapshots: DailySnapshot[] = [];
+  for (const row of data.traffic) {
+    snapshot.pageViews += asCount(row.count);
+    snapshot.visitors += asCount(row.sum?.visits);
+    const interval = asSampleInterval(row.avg?.sampleInterval);
+    snapshot.sampleInterval = Math.max(snapshot.sampleInterval, interval);
+    snapshot.isExact &&= interval === 1;
+  }
 
-  for (let i = 0; i < dates.length; i++) {
-    const dateStr = dates[i];
-    const snapshot: DailySnapshot = {
-      date: dateStr,
-      pageViews: 0,
-      visitors: 0,
-      details: { pages: [], referrers: [], countries: [], devices: [], browsers: [], os: [], hosts: [] },
-      sampleInterval: 1,
-      isExact: true
-    };
-
-    const trafficRows = data[`day_${i}_traffic`];
-    for (const row of trafficRows) {
-      snapshot.pageViews += asCount(row.count);
-      snapshot.visitors += asCount(row.sum?.visits);
+  for (const name of DETAIL_NAMES) {
+    const rows = data[name];
+    if (rows.length >= DETAIL_LIMIT) {
+      throw new Error(`CFA ${name} result reached ${DETAIL_LIMIT} row limit on ${dateStr}; refusing incomplete snapshot`);
+    }
+    for (const row of rows) {
+      const rawName = String(row.dimensions?.[DIMENSION_KEY[name]] ?? '').trim();
+      const fallback = name === 'referrers' ? 'Direct / None' : 'Unknown';
       const interval = asSampleInterval(row.avg?.sampleInterval);
+      snapshot.details[name].push({
+        name: rawName || fallback,
+        views: asCount(row.count),
+        visitors: asCount(row.sum?.visits),
+        sampleInterval: interval
+      });
       snapshot.sampleInterval = Math.max(snapshot.sampleInterval, interval);
       snapshot.isExact &&= interval === 1;
     }
-
-    for (const name of DETAIL_NAMES) {
-      const rows = data[`day_${i}_${name}`];
-      if (rows.length >= DETAIL_LIMIT) {
-        throw new Error(`CFA ${name} result reached ${DETAIL_LIMIT} row limit on ${dateStr}; refusing incomplete snapshot`);
-      }
-      for (const row of rows) {
-        const rawName = String(row.dimensions?.[dimensionKey[name]] ?? '').trim();
-        const fallback = name === 'referrers' ? 'Direct / None' : 'Unknown';
-        const interval = asSampleInterval(row.avg?.sampleInterval);
-        snapshot.details[name].push({
-          name: rawName || fallback,
-          views: asCount(row.count),
-          visitors: asCount(row.sum?.visits),
-          sampleInterval: interval
-        });
-        snapshot.sampleInterval = Math.max(snapshot.sampleInterval, interval);
-        snapshot.isExact &&= interval === 1;
-      }
-    }
-
-    snapshots.push(snapshot);
   }
 
-  return snapshots;
+  return snapshot;
+}
+
+async function fetchMultiDaySnapshots(
+  env: Env,
+  dates: string[],
+  timeZone: string,
+  filterHost: string | null
+): Promise<DailySnapshot[]> {
+  return Promise.all(dates.map((dateStr) => fetchSingleDaySnapshot(env, dateStr, timeZone, filterHost)));
 }
 
 async function sync(env: Env): Promise<{ bootstrap: boolean; written: number }> {
@@ -453,6 +444,6 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     // 에러는 cf_sync_state.last_error에 기록되므로 rethrow 하지 않음
     // rethrow 시 Cloudflare가 scriptThrewException으로 집계하여 오류율 100% 표시됨
-    ctx.waitUntil(runSync(env).catch(() => {}));
+    ctx.waitUntil(runSync(env).catch(() => { }));
   }
 } satisfies ExportedHandler<Env>;
